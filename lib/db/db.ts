@@ -266,6 +266,13 @@ export interface TimeBlockRecord {
   createdAt: number;
 }
 
+/** 只记录生理期开始日，不记录持续天数或其他健康信息。 */
+export interface PeriodRecord {
+  id?: number;
+  date: string;
+  createdAt: number;
+}
+
 export class XiaoShuDB extends Dexie {
   dailyTasks!: Table<DailyTask, number>;
   exercise!: Table<ExerciseRecord, number>;
@@ -286,6 +293,7 @@ export class XiaoShuDB extends Dexie {
   timeCell!: Table<TimeCell, number>;
   timeMerge!: Table<TimeMerge, number>;
   timeBlocks!: Table<TimeBlockRecord, number>;
+  period!: Table<PeriodRecord, number>;
   todo!: Table<TodoRecord, number>;
   leaves!: Table<LeavesEntry, number>;
   dailyMain!: Table<DailyMainRecord, number>;
@@ -360,6 +368,9 @@ export class XiaoShuDB extends Dexie {
     });
     this.version(14).stores({
       timeBlocks: "++id, date, createdAt",
+    });
+    this.version(15).stores({
+      period: "++id, &date, createdAt",
     });
   }
 }

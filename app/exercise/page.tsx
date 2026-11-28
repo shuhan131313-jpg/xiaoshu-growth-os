@@ -111,6 +111,7 @@ export default function ExercisePage() {
   const [month, setMonth] = useState(today.getMonth()); // 0-11
   const [exerciseDates, setExerciseDates] = useState<Record<string, boolean>>({});
   const [bowelDates, setBowelDates] = useState<Record<string, boolean>>({});
+  const [periodDates, setPeriodDates] = useState<Record<string, boolean>>({});
   const [sheetDate, setSheetDate] = useState<string | null>(null);
   const [editing, setEditing] = useState<ExerciseRecord | null>(null);
   const [project, setProject] = useState("");
@@ -187,20 +188,36 @@ export default function ExercisePage() {
   );
 
   async function loadMonth() {
-    const [exAll, bwAll] = await Promise.all([
+    const [exAll, bwAll, periodAll] = await Promise.all([
       db.exercise.toArray(),
       repos.bowel.all(),
+      repos.period.all(),
     ]);
     const ex: Record<string, boolean> = {};
     const bw: Record<string, boolean> = {};
+    const period: Record<string, boolean> = {};
     for (const r of exAll) {
       if (r.date.startsWith(calPrefix)) ex[r.date] = true;
     }
     for (const b of bwAll) {
       if (b.date.startsWith(calPrefix)) bw[b.date] = true;
     }
+    for (const p of periodAll) {
+      if (p.date.startsWith(calPrefix)) period[p.date] = true;
+    }
     setExerciseDates(ex);
     setBowelDates(bw);
+    setPeriodDates(period);
+  }
+
+  async function togglePeriod(date: string) {
+    const existing = await repos.period.whereDate(date);
+    if (existing.length > 0) {
+      await Promise.all(existing.map((record) => record.id == null ? Promise.resolve() : repos.period.delete(record.id)));
+    } else {
+      await repos.period.add({ date, createdAt: Date.now() });
+    }
+    await loadMonth();
   }
 
   async function loadAll() {
@@ -464,6 +481,7 @@ export default function ExercisePage() {
               const date = `${calPrefix}-${String(d).padStart(2, "0")}`;
               const exDone = !!exerciseDates[date];
               const bwDone = !!bowelDates[date];
+              const periodDone = !!periodDates[date];
               const weight = calendarWeights[date];
               const isToday = date === todayKey();
               const isActive = date === detailDate;
@@ -471,6 +489,7 @@ export default function ExercisePage() {
                 <button
                   key={date}
                   onClick={() => openDetail(date)}
+                  onDoubleClick={() => void togglePeriod(date)}
                   className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg text-[11px] transition duration-200 ${
                     isActive
                       ? "bg-accent/20 font-semibold text-accent-dark"
@@ -479,7 +498,7 @@ export default function ExercisePage() {
                       : "text-ink hover:bg-line/40"
                   }`}
                 >
-                  <span>{d}</span>
+                  <span className={periodDone ? "flex h-7 w-7 items-center justify-center rounded-full bg-[#F8D9DC] text-[#A45D67]" : "flex h-7 w-7 items-center justify-center"}>{d}</span>
                   <span className="flex h-3 items-center justify-center gap-0.5">
                     {exDone && (
                       <Dumbbell className="h-3 w-3 text-accent" strokeWidth={2.25} />

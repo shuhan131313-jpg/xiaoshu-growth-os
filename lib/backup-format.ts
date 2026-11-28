@@ -18,6 +18,7 @@ export const BACKUP_TABLE_NAMES = [
   "timeCell",
   "timeMerge",
   "timeBlocks",
+  "period",
   "todo",
   "leaves",
   "dailyMain",

@@ -33,6 +33,7 @@ export const repos = {
   timeCell: repo(db.timeCell),
   timeMerge: repo(db.timeMerge),
   timeBlocks: repo(db.timeBlocks),
+  period: repo(db.period),
   todo: repo(db.todo),
   dailyMain: repo(db.dailyMain),
   milestones: repo(db.milestones),
