@@ -192,7 +192,7 @@ export async function getAccountTotals(): Promise<AccountTotals> {
 function sumAccount(rows: AccountRecord[]): AccountTotals {
   let income = 0;
   let expense = 0;
-  for (const r of rows) {
+  for (const r of rows.filter((row) => !row.isSpecial)) {
     if (r.type === "income") income += r.amount;
     else expense += r.amount;
   }
@@ -223,6 +223,7 @@ export async function getAccountDailyMap(
   const map: Record<string, AccountDaySum> = {};
   for (const r of all) {
     if (!r.date.startsWith(monthPrefix)) continue;
+    if (r.isSpecial) continue;
     const d = (map[r.date] ??= { date: r.date, income: 0, expense: 0 });
     if (r.type === "income") d.income += r.amount;
     else d.expense += r.amount;

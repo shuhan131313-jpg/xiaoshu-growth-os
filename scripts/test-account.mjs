@@ -18,6 +18,11 @@ const original = [
   { id: 2, date: "2026-10-12", type: "income", amount: 100, note: "稿费", createdAt: 2 },
 ];
 assert.deepEqual(sumAccountRecords(original), { income: 100, expense: 20, balance: 80 });
+assert.deepEqual(
+  sumAccountRecords([...original, { id: 3, date: "2026-10-12", type: "income", amount: 10000, isSpecial: true, createdAt: 3 }]),
+  { income: 100, expense: 20, balance: 80 },
+  "专项记录保留但不应计入收支汇总"
+);
 
 const expenseChanges = normalizeAccountEdit({
   date: "2026-10-11",
@@ -57,4 +62,4 @@ assert.equal(BACKUP_TABLE_NAMES.includes("account"), true, "备份必须继续�
 assert.deepEqual(rowsFromBackup({ tables: {} }, "account"), [], "老备份缺少记账表时应按空数组处理");
 assert.deepEqual(rowsFromBackup({ tables: { account: original } }, "account"), original);
 
-console.log("记账编辑、余额重算、原 ID 保留与备份兼容测试通过：12 项");
+console.log("记账编辑、专项记录过滤、余额重算、原 ID 保留与备份兼容测试通过：13 项");

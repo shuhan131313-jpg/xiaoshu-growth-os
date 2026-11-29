@@ -23,7 +23,7 @@ export function normalizeAccountEdit(input: AccountEditInput) {
 export function sumAccountRecords(rows: AccountRecord[]) {
   let income = 0;
   let expense = 0;
-  for (const row of rows) {
+  for (const row of rows.filter((row) => !row.isSpecial)) {
     if (row.type === "income") income += row.amount;
     else expense += row.amount;
   }

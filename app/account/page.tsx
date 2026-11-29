@@ -276,6 +276,13 @@ export default function AccountPage() {
     setDetailDate(date);
   }
 
+  async function toggleSpecial(record: AccountRecord) {
+    if (record.id == null) return;
+    await repos.account.update(record.id, { isSpecial: !record.isSpecial });
+    await Promise.all([reload(), reloadRecords()]);
+    if (detailDate) setDetailRecords(await getAccountByDate(detailDate));
+  }
+
   // 月历格子
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -432,6 +439,7 @@ export default function AccountPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">
                         支出 {r.amount} 元
+                        {r.isSpecial && <span className="ml-2 rounded-md bg-[#F4E8D8] px-1.5 py-0.5 text-[10px] font-normal text-[#9A7047]">专项</span>}
                         {r.note && (
                           <span className="ml-2 text-xs font-normal text-ink-faint">
                             ｜备注：{r.note}
@@ -523,6 +531,7 @@ export default function AccountPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">
                         收入 {r.amount} 元
+                        {r.isSpecial && <span className="ml-2 rounded-md bg-[#F4E8D8] px-1.5 py-0.5 text-[10px] font-normal text-[#9A7047]">专项</span>}
                         {r.note && (
                           <span className="ml-2 text-xs font-normal text-ink-faint">
                             ｜备注：{r.note}
@@ -703,12 +712,22 @@ export default function AccountPage() {
                           <span className={r.type === "income" ? "text-[#C2554F]" : "text-[#5E8C6A]"}>
                             {r.type === "income" ? "收入" : "支出"} {r.amount} 元
                           </span>
+                          {r.isSpecial && <span className="ml-2 rounded-md bg-[#F4E8D8] px-1.5 py-0.5 text-[10px] text-[#9A7047]">专项</span>}
                         </p>
                         {r.note && (
                           <p className="mt-0.5 text-[13px] text-ink-soft">{r.note}</p>
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void toggleSpecial(r)}
+                          aria-pressed={r.isSpecial === true}
+                          aria-label={r.isSpecial ? "恢复计入收支" : "标记为专项"}
+                          className={`inline-flex h-7 items-center rounded-lg px-2 text-xs transition duration-200 ${r.isSpecial ? "bg-[#F4E8D8] text-[#9A7047]" : "text-ink-faint hover:bg-line/50 hover:text-primary"}`}
+                        >
+                          {r.isSpecial ? "专项" : "设专项"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEdit(r)}

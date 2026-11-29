@@ -151,6 +151,8 @@ export interface AccountRecord {
   type: "expense" | "income"; // 支出 / 收入
   amount: number; // 本次金额（正数）
   note?: string; // 原始输入文本（如「午餐5 晚餐10」）
+  /** 专项资金仅保留记录，不计入收入、支出、结余和余额；旧记录缺省为 false。 */
+  isSpecial?: boolean;
   createdAt: number;
 }
 
