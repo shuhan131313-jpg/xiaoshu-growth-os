@@ -37,8 +37,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  // Android Chrome/PWA：输入法展开时同步缩小布局视口，避免输入框被键盘覆盖。
-  interactiveWidget: "resizes-content",
+  // Android Chrome/PWA：输入法覆盖在页面上方，保持用户当前滚动位置不变；
+  // 用户需要时可以自行上下滑动，不由全局脚本强行跳转。
+  interactiveWidget: "overlays-content",
 };
 
 export default function RootLayout({

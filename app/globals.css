@@ -67,16 +67,6 @@ html {
 }
 
 @media (max-width: 767px) {
-  /* 键盘可能以 overlay 方式出现，先为当前表单留出可滚动空间，
-     再由 KeyboardViewport 把焦点控件滚到可视区域。 */
-  main:focus-within {
-    padding-bottom: max(40vh, calc(20px + var(--keyboard-inset)));
-  }
-
-  .keyboard-scroll-region:focus-within {
-    padding-bottom: max(40vh, 20px);
-  }
-
   html[data-keyboard-open="true"] {
     scroll-padding-bottom: 20px;
   }
@@ -87,9 +77,6 @@ html {
     transform: translateY(120%);
   }
 
-  html[data-keyboard-open="true"] main {
-    padding-bottom: calc(20px + var(--keyboard-inset));
-  }
 }
 
 /* 刘海屏 / 底部安全区适配 */

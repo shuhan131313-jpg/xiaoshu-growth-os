@@ -12,9 +12,16 @@ function isEditable(target: EventTarget | null): target is HTMLElement {
   );
 }
 
+type ScrollSnapshot = {
+  windowX: number;
+  windowY: number;
+  containers: { element: HTMLElement; left: number; top: number }[];
+};
+
 /**
- * 统一同步 Android/PWA 的 visualViewport，并在输入法改变可视区域时
- * 把当前输入控件滚回可见区域。页面与 Sheet 共用这一套逻辑。
+ * 手机端只同步可视视口，并在键盘打开时保持用户原来的滚动位置。
+ * 不主动 scrollIntoView，避免输入法弹出后页面跳到顶部或被拉到输入框附近；
+ * 用户可以继续手动上下滑动到想看的位置。
  */
 export function KeyboardViewport() {
   useEffect(() => {
@@ -28,8 +35,8 @@ export function KeyboardViewport() {
 
     let baselineHeight = viewport?.height ?? window.innerHeight;
     let keyboardOpen = false;
-    let frame = 0;
-    const timers = new Set<number>();
+    let focusSnapshot: ScrollSnapshot | null = null;
+    const restoreTimers = new Set<number>();
     const virtualKeyboard = (navigator as Navigator & {
       virtualKeyboard?: {
         boundingRect?: DOMRectReadOnly;
@@ -37,10 +44,6 @@ export function KeyboardViewport() {
         removeEventListener?: (type: string, listener: EventListener) => void;
       };
     }).virtualKeyboard;
-
-    function activeEditable(): HTMLElement | null {
-      return isEditable(document.activeElement) ? document.activeElement : null;
-    }
 
     function isScrollable(element: HTMLElement) {
       const style = window.getComputedStyle(element);
@@ -50,56 +53,40 @@ export function KeyboardViewport() {
       );
     }
 
-    function keepVisible(target = activeEditable(), behavior: ScrollBehavior = "auto") {
-      if (!target) return;
-      const currentViewport = window.visualViewport;
-      const top = currentViewport?.offsetTop ?? 0;
-      const height = currentViewport?.height ?? window.innerHeight;
-      const bottom = top + height;
-      const margin = 28;
-
-      // scrollIntoView() alone is unreliable when a Sheet locks body scrolling.
-      // Move the nearest scrollable region first, then fall back to the page.
-      let rect = target.getBoundingClientRect();
-      let delta = rect.bottom - (bottom - margin);
-      if (rect.top < top + margin) delta = rect.top - (top + margin);
-      if (Math.abs(delta) < 2) return;
-
-      let scroller = target.parentElement;
-      while (scroller && scroller !== document.body) {
-        if (isScrollable(scroller)) {
-          scroller.scrollBy({ top: delta, behavior });
-          rect = target.getBoundingClientRect();
-          delta = rect.bottom - (bottom - margin);
-          if (rect.top < top + margin) delta = rect.top - (top + margin);
-          if (Math.abs(delta) < 2) return;
-          break;
+    function captureScroll(target: HTMLElement): ScrollSnapshot {
+      const containers: ScrollSnapshot["containers"] = [];
+      let parent = target.parentElement;
+      while (parent && parent !== document.body) {
+        if (isScrollable(parent)) {
+          containers.push({ element: parent, left: parent.scrollLeft, top: parent.scrollTop });
         }
-        scroller = scroller.parentElement;
+        parent = parent.parentElement;
       }
+      return { windowX: window.scrollX, windowY: window.scrollY, containers };
+    }
 
-      if (document.scrollingElement && document.scrollingElement.scrollHeight > window.innerHeight) {
-        window.scrollBy({ top: delta, behavior });
-      } else if (typeof target.scrollIntoView === "function") {
-        target.scrollIntoView({ block: "center", inline: "nearest", behavior });
+    function clearRestoreTimers() {
+      for (const timer of restoreTimers) window.clearTimeout(timer);
+      restoreTimers.clear();
+    }
+
+    function restoreScroll(snapshot: ScrollSnapshot) {
+      window.scrollTo({ left: snapshot.windowX, top: snapshot.windowY, behavior: "auto" });
+      for (const item of snapshot.containers) {
+        if (!item.element.isConnected) continue;
+        item.element.scrollTo({ left: item.left, top: item.top, behavior: "auto" });
       }
     }
 
-    function scheduleVisibility(behavior: ScrollBehavior = "auto") {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => keepVisible(undefined, behavior));
-    }
-
-    function scheduleAfterKeyboard(target?: HTMLElement) {
-      for (const timer of timers) window.clearTimeout(timer);
-      timers.clear();
-      for (const delay of [0, 120, 280, 520, 820]) {
+    function scheduleRestore(snapshot: ScrollSnapshot) {
+      clearRestoreTimers();
+      // Android 可能在键盘动画结束时才执行一次默认滚动，分两次恢复原位置。
+      for (const delay of [0, 260, 560]) {
         const timer = window.setTimeout(() => {
-          timers.delete(timer);
-          updateViewport();
-          keepVisible(target ?? activeEditable(), "auto");
+          restoreTimers.delete(timer);
+          restoreScroll(snapshot);
         }, delay);
-        timers.add(timer);
+        restoreTimers.add(timer);
       }
     }
 
@@ -123,26 +110,33 @@ export function KeyboardViewport() {
       root.style.setProperty("--visual-viewport-offset-top", `${metrics.offsetTop}px`);
       root.style.setProperty("--keyboard-inset", `${metrics.keyboardInset}px`);
       root.dataset.keyboardOpen = metrics.keyboardOpen ? "true" : "false";
-      if (metrics.keyboardOpen) scheduleVisibility("auto");
+    }
+
+    function onPointerDown(event: PointerEvent) {
+      if (isEditable(event.target)) {
+        focusSnapshot = captureScroll(event.target as HTMLElement);
+      } else if (keyboardOpen) {
+        // 用户开始手动滑动/点击页面时，停止后续恢复，尊重用户的位置。
+        clearRestoreTimers();
+        focusSnapshot = null;
+      }
     }
 
     function onFocus(event: FocusEvent) {
       if (!isEditable(event.target)) return;
+      const target = event.target as HTMLElement;
+      const snapshot = focusSnapshot ?? captureScroll(target);
+      focusSnapshot = null;
+      scheduleRestore(snapshot);
       updateViewport();
-      keepVisible(event.target as HTMLElement, "auto");
-      scheduleAfterKeyboard(event.target as HTMLElement);
-    }
-
-    function onInput(event: Event) {
-      if (keyboardOpen && isEditable(event.target)) scheduleVisibility("auto");
     }
 
     function onFocusOut() {
       const timer = window.setTimeout(() => {
-        timers.delete(timer);
+        restoreTimers.delete(timer);
         updateViewport();
       }, 180);
-      timers.add(timer);
+      restoreTimers.add(timer);
     }
 
     function onOrientationChange() {
@@ -156,22 +150,20 @@ export function KeyboardViewport() {
     virtualKeyboard?.addEventListener?.("geometrychange", updateViewport);
     window.addEventListener("resize", updateViewport);
     window.addEventListener("orientationchange", onOrientationChange);
+    document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onFocusOut);
-    document.addEventListener("input", onInput);
 
     return () => {
-      window.cancelAnimationFrame(frame);
-      for (const timer of timers) window.clearTimeout(timer);
-      timers.clear();
+      clearRestoreTimers();
       viewport?.removeEventListener("resize", updateViewport);
       viewport?.removeEventListener("scroll", updateViewport);
       virtualKeyboard?.removeEventListener?.("geometrychange", updateViewport);
       window.removeEventListener("resize", updateViewport);
       window.removeEventListener("orientationchange", onOrientationChange);
+      document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onFocusOut);
-      document.removeEventListener("input", onInput);
       delete root.dataset.keyboardOpen;
       root.style.removeProperty("--visual-viewport-height");
       root.style.removeProperty("--visual-viewport-offset-top");
