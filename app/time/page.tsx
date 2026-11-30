@@ -28,6 +28,7 @@ import type { TimeBlockKind } from "@/lib/db/db";
 export default function TimePage() {
   const today = todayKey();
   const [date, setDate] = useState(today);
+  const [nowMinute, setNowMinute] = useState(() => currentMinute());
   const [blocks, setBlocks] = useState<DisplayTimeBlock[]>([]);
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<TimeBlockKind>("other");
@@ -57,8 +58,16 @@ export default function TimePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMinute(currentMinute()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const dayBlocks = useMemo(() => blocks, [blocks]);
-  const summaryMinutes = useMemo(() => summarizeTimeBlocks(dayBlocks), [dayBlocks]);
+  const summaryMinutes = useMemo(
+    () => summarizeTimeBlocks(dayBlocks, date === todayKey() ? nowMinute + 1 : undefined),
+    [dayBlocks, date, nowMinute]
+  );
 
   async function addManualBlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,4 +189,9 @@ function parseTime(value: string): number | null {
   const minute = Number(match[2]);
   if (hour > 23 || minute > 59) return null;
   return hour * 60 + minute;
+}
+
+function currentMinute(): number {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
 }

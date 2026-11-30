@@ -126,7 +126,10 @@ function splitInterval(startMinute: number, endMinute: number): [number, number]
 }
 
 /** 汇总各类别时长，并用所有时间段的并集估算未记录的“空白”时间。 */
-export function summarizeTimeBlocks(blocks: DisplayTimeBlock[]): Record<TimeSummaryKind, number> {
+export function summarizeTimeBlocks(
+  blocks: DisplayTimeBlock[],
+  blankStartMinute?: number
+): Record<TimeSummaryKind, number> {
   const minutes = Object.fromEntries(TIME_SUMMARY_ORDER.map((kind) => [kind, 0])) as Record<TimeSummaryKind, number>;
   const intervals: [number, number][] = [];
   blocks.forEach((block) => {
@@ -151,6 +154,10 @@ export function summarizeTimeBlocks(blocks: DisplayTimeBlock[]): Record<TimeSumm
     }
   });
   if (current) covered += current[1] - current[0];
-  minutes.blank = Math.max(0, 1440 - covered);
+  // 今天的“空白”代表从当前时刻之后到午夜的剩余时间，
+  // 而不是把今天已经过去但未记录的时间再次算进去。
+  minutes.blank = blankStartMinute == null
+    ? Math.max(0, 1440 - covered)
+    : Math.max(0, 1440 - Math.min(1440, Math.max(0, Math.floor(blankStartMinute))));
   return minutes;
 }
