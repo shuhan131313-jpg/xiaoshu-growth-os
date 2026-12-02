@@ -82,6 +82,17 @@ export function stageDates(settings: WeightGoalSettings): string[] {
   return [1, 2].map((part) => addDays(settings.startDate, Math.round((totalDays * part) / 3))).concat(settings.targetDate);
 }
 
+/** 当前体重计划的固定阶段节点：105 斤为 12 月 31 日，100 斤为次年 2 月 5 日。 */
+export function fixedStageDates(settings: WeightGoalSettings): string[] {
+  const [targetYear, targetMonth] = settings.targetDate.split("-").map(Number);
+  const firstYear = targetMonth <= 2 ? targetYear - 1 : targetYear;
+  return [
+    `${firstYear}-12-31`,
+    `${targetYear}-02-05`,
+    settings.targetDate,
+  ];
+}
+
 export function weightProgress(startJin: number | null, currentJin: number | null): number {
   if (startJin == null || currentJin == null || startJin <= WEIGHT_GOAL_TARGET_JIN) return currentJin != null && currentJin <= WEIGHT_GOAL_TARGET_JIN ? 100 : 0;
   return Math.min(100, Math.max(0, ((startJin - currentJin) / (startJin - WEIGHT_GOAL_TARGET_JIN)) * 100));

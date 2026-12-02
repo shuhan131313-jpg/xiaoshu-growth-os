@@ -25,11 +25,11 @@ import { MainlineSheet } from "@/components/mainline/mainline-sheet";
 import { AppleClockIcon } from "@/components/time/apple-clock";
 import {
   daysUntil,
+  fixedStageDates,
   getWeightGoalSettings,
   highestWeightJin,
   latestWeight,
   saveWeightGoalSettings,
-  stageDates,
   type WeightGoalSettings,
   validWeightRecordsSince,
   weightProgress,
@@ -78,7 +78,7 @@ function WeightGoalCard({ settings, records }: { settings: WeightGoalSettings | 
   const currentJin = current ? current.value * 2 : null;
   const startJin = settings ? highestWeightJin(records, settings.startDate) : null;
   const progress = weightProgress(startJin, currentJin);
-  const dates = settings ? stageDates(settings) : [];
+  const dates = settings ? fixedStageDates(settings) : [];
   const stagePositions = startJin == null || startJin <= 95 ? [0, 100, 100, 100] : [0, ...WEIGHT_GOAL_STAGE_JIN.map((weight) => Math.min(100, Math.max(0, ((startJin - weight) / (startJin - 95)) * 100)))];
   const activeStage = currentJin == null ? -1 : currentJin <= 95 ? 3 : currentJin <= 100 ? 2 : currentJin <= 105 ? 1 : 0;
   const currentTargetStage = activeStage >= 0 && activeStage < 3 ? activeStage + 1 : -1;
@@ -86,6 +86,7 @@ function WeightGoalCard({ settings, records }: { settings: WeightGoalSettings | 
   const statuses = stageLabels.map((_, index) => {
     if (index === 0) return "起点";
     if (activeStage >= index) return "已达成";
+    if (index === 3) return "";
     if (!dates[index - 1]) return "待开始";
     const countdown = `还剩 ${daysUntil(dates[index - 1])} 天`;
     // 只在当前正在进行的这一段显示百分比；未来阶段只显示倒计时。
