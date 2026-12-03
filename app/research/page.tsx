@@ -9,10 +9,11 @@ import { FoldList } from "@/components/common/fold-list";
 import { PageHeader } from "@/components/common/page-header";
 import { repos } from "@/lib/db/repo";
 import type { ResearchRecord } from "@/lib/db/db";
+import { todayKey } from "@/lib/utils";
 import { bumpGrowthStep } from "@/lib/growth";
 import { setTodayTask } from "@/lib/summary";
 import { validManualMinutes } from "@/lib/research-rules";
-import { activityDayKey, inferredTimeRange } from "@/lib/time-blocks";
+import { inferredTimeRange } from "@/lib/time-blocks";
 
 type FocusCategory = "数据" | "论文" | "申博";
 
@@ -34,7 +35,7 @@ function shiftMonth(month: string, offset: number): string {
 }
 
 export default function ResearchPage() {
-  const today = activityDayKey();
+  const today = todayKey();
   const [history, setHistory] = useState<ResearchRecord[]>([]);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const [focusCategory, setFocusCategory] = useState<FocusCategory | "">("数据");

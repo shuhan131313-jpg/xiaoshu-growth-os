@@ -38,11 +38,17 @@ export default function TimePage() {
   const [message, setMessage] = useState("");
 
   async function load() {
-    const [research, exercise, manual] = await Promise.all([
-      repos.research.whereDate(date),
-      repos.exercise.whereDate(date),
+    const [researchAll, exerciseAll, manual] = await Promise.all([
+      repos.research.all(),
+      repos.exercise.all(),
       repos.timeBlocks.whereDate(date),
     ]);
+    const belongsToClockDay = (record: { date: string; createdAt: number }) =>
+      Number.isFinite(record.createdAt)
+        ? activityDayKey(new Date(record.createdAt)) === date
+        : record.date === date;
+    const research = researchAll.filter(belongsToClockDay);
+    const exercise = exerciseAll.filter(belongsToClockDay);
     setBlocks([
       ...research.map(focusBlock),
       ...exercise.map(exerciseBlock),

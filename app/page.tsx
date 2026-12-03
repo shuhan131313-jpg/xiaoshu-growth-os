@@ -144,11 +144,11 @@ export default function TodayPage() {
 
   async function load() {
     const workDate = activityDayKey();
-    const [map, heatmap, exercise, research, gratitude, dailyMain, foodRecords, accountRecords, weights, rawGoalSettings] = await Promise.all([
+    const [map, heatmap, exerciseAll, researchAll, gratitude, dailyMain, foodRecords, accountRecords, weights, rawGoalSettings] = await Promise.all([
       getTodayTaskMap(date),
       getHeatmap(7),
-      repos.exercise.whereDate(date),
-      repos.research.whereDate(workDate),
+      repos.exercise.all(),
+      repos.research.all(),
       repos.gratitude.whereDate(date),
       getDailyMain(date),
       repos.foodRecords.whereDate(date),
@@ -156,6 +156,12 @@ export default function TodayPage() {
       repos.weight.all(),
       getWeightGoalSettings(date),
     ]);
+    const belongsToWorkDay = (record: { date: string; createdAt: number }, day: string) =>
+      Number.isFinite(record.createdAt)
+        ? activityDayKey(new Date(record.createdAt)) === day
+        : record.date === day;
+    const exercise = exerciseAll.filter((record) => belongsToWorkDay(record, workDate));
+    const research = researchAll.filter((record) => belongsToWorkDay(record, workDate));
     const trackedStartWeight = highestWeightJin(weights, rawGoalSettings.startDate);
     const goalSettings = rawGoalSettings.startWeightJin !== trackedStartWeight
       ? { ...rawGoalSettings, startWeightJin: trackedStartWeight ?? undefined }
@@ -173,14 +179,14 @@ export default function TodayPage() {
     setDuration(segments.reduce((sum, segment) => sum + segment.duration, 0));
     setWorkSegments(segments);
     const habitStatus = await Promise.all(heatmap.map(async ({ date: day }) => {
-      const [tasks, exerciseRows, researchRows, gratitudeRows, foodRows, accountRows] = await Promise.all([
+      const [tasks, gratitudeRows, foodRows, accountRows] = await Promise.all([
         getTodayTaskMap(day),
-        repos.exercise.whereDate(day),
-        repos.research.whereDate(day),
         repos.gratitude.whereDate(day),
         repos.foodRecords.whereDate(day),
         repos.account.whereDate(day),
       ]);
+      const exerciseRows = exerciseAll.filter((record) => belongsToWorkDay(record, day));
+      const researchRows = researchAll.filter((record) => belongsToWorkDay(record, day));
       return {
         date: day,
         status: {
