@@ -1,4 +1,5 @@
 import type { ExerciseRecord, ResearchRecord, TimeBlockKind, TimeBlockRecord } from "./db/db";
+import { todayKey } from "./utils";
 
 export type DisplayTimeBlock = {
   id: string;
@@ -13,7 +14,7 @@ export type DisplayTimeBlock = {
 export const MANUAL_TIME_BLOCK_KINDS: { value: TimeBlockKind; label: string; color: string }[] = [
   { value: "sleep", label: "睡觉", color: "#9FAFC4" },
   { value: "meal", label: "吃饭", color: "#D7AE72" },
-  { value: "entertainment", label: "亲故", color: "#B79BBE" },
+  { value: "entertainment", label: "玩", color: "#B79BBE" },
   { value: "reading", label: "阅读", color: "#8EA7B7" },
   { value: "other", label: "其他", color: "#A6A9A5" },
 ];
@@ -48,7 +49,7 @@ export const TIME_SUMMARY_LABELS: Record<TimeSummaryKind, string> = {
   exercise: "运动",
   reading: "阅读",
   meal: "吃饭",
-  entertainment: "亲故",
+  entertainment: "玩",
   other: "其他",
   blank: "空白",
 };
@@ -58,6 +59,20 @@ export const TIME_SUMMARY_COLORS: Record<TimeSummaryKind, string> = {
   // 空白没有扇形，使用苹果表盘的中性底色表示未记录时间。
   blank: "#DDE4EA",
 };
+
+/** 苹果时钟的自然日从 03:00 开始，到次日 02:59 结束。 */
+export function activityDayKey(date = new Date()): string {
+  const day = new Date(date);
+  if (day.getHours() < 3) day.setDate(day.getDate() - 1);
+  return todayKey(day);
+}
+
+/** 当前苹果时钟日从现在到下一个 03:00 还剩多少分钟。 */
+export function activityDayRemainingMinutes(date = new Date()): number {
+  const minute = date.getHours() * 60 + date.getMinutes();
+  const nextThree = minute < 180 ? 180 : 1620;
+  return Math.max(0, nextThree - minute);
+}
 
 export function formatClockMinute(minute: number): string {
   const normalized = ((Math.round(minute) % 1440) + 1440) % 1440;
@@ -107,7 +122,10 @@ export function manualBlock(record: TimeBlockRecord): DisplayTimeBlock {
     startMinute: record.startMinute,
     endMinute: record.endMinute,
     kind: record.kind,
-    label: record.label,
+    // 旧记录可能保存过“亲故/娱乐”，分类改名后统一按“玩”显示。
+    label: record.kind === "entertainment" && ["亲故", "娱乐"].includes(record.label)
+      ? "玩"
+      : record.label,
     source: "manual",
   };
 }
@@ -128,7 +146,7 @@ function splitInterval(startMinute: number, endMinute: number): [number, number]
 /** 汇总各类别时长，并用所有时间段的并集估算未记录的“空白”时间。 */
 export function summarizeTimeBlocks(
   blocks: DisplayTimeBlock[],
-  blankStartMinute?: number
+  blankMinutesOverride?: number
 ): Record<TimeSummaryKind, number> {
   const minutes = Object.fromEntries(TIME_SUMMARY_ORDER.map((kind) => [kind, 0])) as Record<TimeSummaryKind, number>;
   const intervals: [number, number][] = [];
@@ -156,8 +174,8 @@ export function summarizeTimeBlocks(
   if (current) covered += current[1] - current[0];
   // 今天的“空白”代表从当前时刻之后到午夜的剩余时间，
   // 而不是把今天已经过去但未记录的时间再次算进去。
-  minutes.blank = blankStartMinute == null
+  minutes.blank = blankMinutesOverride == null
     ? Math.max(0, 1440 - covered)
-    : Math.max(0, 1440 - Math.min(1440, Math.max(0, Math.floor(blankStartMinute))));
+    : Math.max(0, Math.min(1440, Math.floor(blankMinutesOverride)));
   return minutes;
 }

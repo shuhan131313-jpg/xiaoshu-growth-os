@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/common/page-header";
 import { repos } from "@/lib/db/repo";
-import { todayKey } from "@/lib/utils";
 import {
   MANUAL_TIME_BLOCK_KINDS,
   TIME_BLOCK_COLORS,
   TIME_SUMMARY_COLORS,
   TIME_SUMMARY_LABELS,
   TIME_SUMMARY_ORDER,
+  activityDayKey,
+  activityDayRemainingMinutes,
   blockDuration,
   exerciseBlock,
   focusBlock,
@@ -26,7 +27,7 @@ import {
 import type { TimeBlockKind } from "@/lib/db/db";
 
 export default function TimePage() {
-  const today = todayKey();
+  const today = activityDayKey();
   const [date, setDate] = useState(today);
   const [nowMinute, setNowMinute] = useState(() => currentMinute());
   const [blocks, setBlocks] = useState<DisplayTimeBlock[]>([]);
@@ -65,7 +66,7 @@ export default function TimePage() {
 
   const dayBlocks = useMemo(() => blocks, [blocks]);
   const summaryMinutes = useMemo(
-    () => summarizeTimeBlocks(dayBlocks, date === todayKey() ? nowMinute + 1 : undefined),
+    () => summarizeTimeBlocks(dayBlocks, date === activityDayKey() ? activityDayRemainingMinutes() : undefined),
     [dayBlocks, date, nowMinute]
   );
 

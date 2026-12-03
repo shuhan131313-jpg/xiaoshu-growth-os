@@ -23,6 +23,7 @@ import type { DailyMainRecord, WeightRecord } from "@/lib/db/db";
 import { getDailyMain } from "@/lib/mainline";
 import { MainlineSheet } from "@/components/mainline/mainline-sheet";
 import { AppleClockIcon } from "@/components/time/apple-clock";
+import { activityDayKey } from "@/lib/time-blocks";
 import {
   daysUntil,
   fixedStageDates,
@@ -142,11 +143,12 @@ export default function TodayPage() {
   const [foodSummary, setFoodSummary] = useState({ total: 0, unplanned: 0 });
 
   async function load() {
+    const workDate = activityDayKey();
     const [map, heatmap, exercise, research, gratitude, dailyMain, foodRecords, accountRecords, weights, rawGoalSettings] = await Promise.all([
       getTodayTaskMap(date),
       getHeatmap(7),
       repos.exercise.whereDate(date),
-      repos.research.whereDate(date),
+      repos.research.whereDate(workDate),
       repos.gratitude.whereDate(date),
       getDailyMain(date),
       repos.foodRecords.whereDate(date),
