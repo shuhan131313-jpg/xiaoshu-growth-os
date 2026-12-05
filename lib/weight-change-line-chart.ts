@@ -1,14 +1,14 @@
 export const LINE_GROUPS = [
-  "Sham",
+  "SHAM",
   "OVX",
-  "E2",
+  "PC",
   "UO",
-  "IFO-H",
-  "IFO-L",
-  "VFO-H",
-  "VFO-L",
-  "WM48-H",
-  "WM48-L",
+  "IFOH",
+  "IFOL",
+  "FOH",
+  "FOL",
+  "LRH",
+  "LRL",
 ] as const;
 
 export const LINE_WEEKS = ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6", "Week 7"] as const;
