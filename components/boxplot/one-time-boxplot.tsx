@@ -187,11 +187,12 @@ export function OneTimeBoxplot() {
     const pad = (max - min) * 0.1 || Math.abs(max) * 0.1 || 1;
     return { min: min - pad, max: max + pad };
   }, [meanSd]);
-  const meanSdText = useMemo(() => GROUPS.map((group, index) => {
+  const meanSdText = useMemo(() => GROUPS.map((_, index) => {
     const value = meanSd[index];
-    if (!value) return `${group}\t—`;
-    if (value.sd == null) return `${group}\t样本不足(n=1)`;
-    return `${group}\t${value.mean.toFixed(2)} ± ${value.sd.toFixed(2)}`;
+    const label = AXIS_LABELS[index];
+    if (!value) return `${label}\t—`;
+    if (value.sd == null) return `${label}\t样本不足(n=1)`;
+    return `${label}\t${value.mean.toFixed(2)} ± ${value.sd.toFixed(2)}`;
   }).join("\n"), [meanSd]);
 
   const copyMeanSd = async () => {

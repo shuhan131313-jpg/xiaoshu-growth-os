@@ -237,11 +237,12 @@ export default function BoxPlotPage() {
 
   // 均值±标准差 可复制文本
   const meanStdText = useMemo(() => {
-    return GROUP_NAMES.map((name, g) => {
+    return GROUP_NAMES.map((_, g) => {
       const m = meanStd[g];
-      if (!m) return `${name}\t—`;
-      if (m.sd === null) return `${name}\t样本不足(n=1)`;
-      return `${name}\t${m.mean.toFixed(2)} ± ${m.sd.toFixed(2)}`;
+      const label = DISPLAY_LABELS[g];
+      if (!m) return `${label}\t—`;
+      if (m.sd === null) return `${label}\t样本不足(n=1)`;
+      return `${label}\t${m.mean.toFixed(2)} ± ${m.sd.toFixed(2)}`;
     }).join("\n");
   }, [meanStd]);
 
