@@ -36,7 +36,7 @@ const GROUP_NAMES = [
 
 const SLOTS = 7; // 每组最多 7 个数据
 const DISPLAY_SETTINGS_KEY = "boxplot.display-settings.v1";
-const DISPLAY_LABELS = ["Sham", "OVX", "E2", "UO", "IFO-H", "IFO-L", "VFO-H", "VFO-L", "WM48-H", "WM48-L"] as const;
+const DISPLAY_LABELS = ["SHAM", "OVX", "PC", "UO", "IFOH", "IFOL", "FOH", "FOL", "LRH", "LRL"] as const;
 const LEGEND_LABELS = [
   "假手术组",
   "去卵巢OVX组",
