@@ -5,6 +5,7 @@ import { RotateCcw, Copy, ClipboardPaste, Check } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { BoxplotAnalysisBoundary } from "@/components/boxplot/boxplot-analysis-boundary";
 import { WeightChangeLineChart } from "@/components/boxplot/weight-change-line-chart";
+import { OneTimeBoxplot } from "@/components/boxplot/one-time-boxplot";
 import {
   BOXPLOT_GROUP_PALETTE,
   BOXPLOT_TREATMENT_LEGEND,
@@ -802,6 +803,8 @@ export default function BoxPlotPage() {
           })}
         </div>
       </section>
+
+      <OneTimeBoxplot />
 
       <WeightChangeLineChart />
     </div>
