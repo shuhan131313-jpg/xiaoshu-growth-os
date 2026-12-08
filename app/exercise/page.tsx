@@ -568,7 +568,8 @@ export default function ExercisePage() {
       )}
 
       {/* 运动打卡（与体重模块一致的小框样式） */}
-      <Card className="rounded-xl border border-line bg-[#FFF8E6] p-3">
+      <div className="rounded-xl border border-line bg-[#FFF8E6] p-3">
+      <Card className="border-0 bg-transparent p-0">
         <CardContent>
           <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
             <Dumbbell className="h-4 w-4" /> 运动打卡
@@ -611,61 +612,6 @@ export default function ExercisePage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* 编辑弹层（仅用于编辑已有记录） */}
-      <Sheet
-        open={!!sheetDate}
-        onClose={() => {
-          setSheetDate(null);
-          cancelEdit();
-        }}
-        title={sheetDate || ""}
-      >
-        <div className="space-y-4">
-          <p className="text-xs font-medium text-primary">编辑运动记录</p>
-          <div>
-            <Label>运动项目</Label>
-            <Input
-              value={project}
-              onChange={(e) => setProject(e.target.value)}
-              placeholder="如：慢跑 / 瑜伽 / 力量训练"
-            />
-          </div>
-          <div>
-            <Label>时长（分钟）</Label>
-            <Input
-              type="number"
-              inputMode="numeric"
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              onEnterSubmit={saveEdit}
-              enterKeyHint="done"
-              placeholder="30"
-            />
-          </div>
-          <div>
-            <Label>备注（可选）</Label>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="今天的状态、配速、感受…"
-              rows={3}
-            />
-          </div>
-          <Button
-            variant="accent"
-            className="w-full"
-            onClick={saveEdit}
-            disabled={!project.trim() || !duration}
-          >
-            <Dumbbell className="h-4 w-4" />
-            更新记录
-          </Button>
-          <Button variant="ghost" className="w-full" onClick={cancelEdit}>
-            取消编辑
-          </Button>
-        </div>
-      </Sheet>
 
       {/* 运动历史（可编辑 / 删除，统一折叠） */}
       <FoldList
@@ -722,6 +668,62 @@ export default function ExercisePage() {
           </Card>
         )}
       />
+      </div>
+
+      {/* 编辑弹层（仅用于编辑已有记录） */}
+      <Sheet
+        open={!!sheetDate}
+        onClose={() => {
+          setSheetDate(null);
+          cancelEdit();
+        }}
+        title={sheetDate || ""}
+      >
+        <div className="space-y-4">
+          <p className="text-xs font-medium text-primary">编辑运动记录</p>
+          <div>
+            <Label>运动项目</Label>
+            <Input
+              value={project}
+              onChange={(e) => setProject(e.target.value)}
+              placeholder="如：慢跑 / 瑜伽 / 力量训练"
+            />
+          </div>
+          <div>
+            <Label>时长（分钟）</Label>
+            <Input
+              type="number"
+              inputMode="numeric"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              onEnterSubmit={saveEdit}
+              enterKeyHint="done"
+              placeholder="30"
+            />
+          </div>
+          <div>
+            <Label>备注（可选）</Label>
+            <Textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="今天的状态、配速、感受…"
+              rows={3}
+            />
+          </div>
+          <Button
+            variant="accent"
+            className="w-full"
+            onClick={saveEdit}
+            disabled={!project.trim() || !duration}
+          >
+            <Dumbbell className="h-4 w-4" />
+            更新记录
+          </Button>
+          <Button variant="ghost" className="w-full" onClick={cancelEdit}>
+            取消编辑
+          </Button>
+        </div>
+      </Sheet>
 
       {/* 身体指标：体重 / 排便 */}
       <div className="space-y-5 pt-1">
@@ -753,21 +755,6 @@ export default function ExercisePage() {
                 保存
               </Button>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-faint">
-              <Label className="text-xs text-ink-faint">最终目标日期</Label>
-              <Input
-                type="date"
-                value={goalTargetDate}
-                min={todayKey()}
-                onChange={(event) => {
-                  setGoalTargetDate(event.target.value);
-                  void updateGoalTargetDate(event.target.value);
-                }}
-                className="h-9 w-auto min-w-[150px] px-2 text-xs"
-                aria-label="体重最终目标日期"
-              />
-            </div>
-
             {weights.length > 0 && (
               <div className="mt-4">
                 <FoldList
@@ -811,18 +798,24 @@ export default function ExercisePage() {
                 />
               </div>
             )}
-            {weights.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-medium text-primary">体重趋势</p>
-                {chartWeights.length > 0 ? (
-                  <WeightChart data={chartWeights} />
-                ) : (
-                  <div className="flex h-[168px] items-center justify-center text-xs text-ink-faint">
-                    此范围暂无体重记录
-                  </div>
-                )}
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-primary">体重趋势</p>
+                <Input
+                  type="date"
+                  value={goalTargetDate}
+                  min={todayKey()}
+                  onChange={(event) => {
+                    setGoalTargetDate(event.target.value);
+                    void updateGoalTargetDate(event.target.value);
+                  }}
+                  className="h-8 w-auto min-w-[142px] px-2 text-xs"
+                  aria-label="体重最终目标日期"
+                />
+              </div>
+              <div className="flex items-start gap-1">
                 <div
-                  className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-[#F2F2F0] p-1"
+                  className="flex w-10 shrink-0 flex-col gap-1 pt-1"
                   role="group"
                   aria-label="体重趋势时间范围"
                 >
@@ -838,10 +831,10 @@ export default function ExercisePage() {
                         type="button"
                         onClick={() => setWeightRange(option.value)}
                         aria-pressed={selected}
-                        className={`h-8 rounded-md text-xs font-medium transition-colors ${
+                        className={`h-7 w-10 rounded-md px-0 text-[11px] font-medium transition-colors ${
                           selected
                             ? "bg-primary text-white"
-                            : "text-ink-soft hover:bg-white/70 hover:text-ink"
+                            : "bg-[#F2F2F0] text-ink-soft hover:bg-white/70 hover:text-ink"
                         }`}
                       >
                         {option.label}
@@ -849,8 +842,17 @@ export default function ExercisePage() {
                     );
                   })}
                 </div>
+                <div className="min-w-0 flex-1">
+                  {chartWeights.length > 0 ? (
+                    <WeightChart data={chartWeights} />
+                  ) : (
+                    <div className="flex h-[168px] items-center justify-center text-xs text-ink-faint">
+                      此范围暂无体重记录
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </CardContent>
         </Card>
 
