@@ -2,18 +2,34 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, History, Utensils } from "lucide-react";
+import { History, Utensils } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { FoodRecordList } from "@/components/food/food-record-list";
 import { FoodRecordSheet } from "@/components/food/food-record-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { addFoodRecord, deleteFoodRecord, getFoodDayMarkerState, getFoodRecordsForDate, toggleFoodDayMarker, updateFoodRecord } from "@/lib/food";
+import {
+  addFoodRecord,
+  addFoodSupplementRecord,
+  deleteFoodRecord,
+  FOOD_SUPPLEMENT_MARKERS,
+  FOOD_SUPPLEMENT_MAX,
+  getFoodRecordsForDate,
+  getFoodSupplementCounts,
+  updateFoodRecord,
+  type FoodSupplementField,
+} from "@/lib/food";
 import { foodDaySummary, formatFoodDate, sortFoodRecords } from "@/lib/food-rules";
 import { effectiveFoodCalories, isFoodMarker } from "@/lib/food-calorie";
 import { todayKey } from "@/lib/utils";
 import type { FoodRecord } from "@/lib/db/db";
-type FoodDayStatus = { protein: boolean; water: boolean };
+
+const SUPPLEMENT_BUTTONS: { field: FoodSupplementField; label: string }[] = [
+  { field: "vitamin", label: FOOD_SUPPLEMENT_MARKERS.vitamin },
+  { field: "protein", label: FOOD_SUPPLEMENT_MARKERS.protein },
+  { field: "xiaoyao", label: FOOD_SUPPLEMENT_MARKERS.xiaoyao },
+  { field: "shenling", label: FOOD_SUPPLEMENT_MARKERS.shenling },
+];
 
 export default function FoodPage() {
   const today = useMemo(() => todayKey(), []);
@@ -23,7 +39,7 @@ export default function FoodPage() {
   const [editing, setEditing] = useState<FoodRecord | undefined>();
   const [foodText, setFoodText] = useState("");
   const [foodSaving, setFoodSaving] = useState(false);
-  const [dayStatus, setDayStatus] = useState<FoodDayStatus>({ protein: false, water: false });
+  const [supplementCounts, setSupplementCounts] = useState<Record<FoodSupplementField, number>>({ vitamin: 0, protein: 0, xiaoyao: 0, shenling: 0 });
   const [feedback, setFeedback] = useState("");
   const foodSavingRef = useRef(false);
   const summary = foodDaySummary(records);
@@ -32,13 +48,21 @@ export default function FoodPage() {
   const unestimatedCount = records.filter((record) => !isFoodMarker(record.content) && effectiveFoodCalories(record) == null).length;
 
   useEffect(() => {
-    Promise.all([getFoodRecordsForDate(today), getFoodDayMarkerState(today)])
-      .then(([nextRecords, nextStatus]) => {
+    async function loadToday() {
+      try {
+        const nextRecords = await getFoodRecordsForDate(today);
         setRecords(nextRecords);
-        setDayStatus(nextStatus);
-      })
-      .finally(() => setReady(true));
+        setSupplementCounts(await getFoodSupplementCounts(today));
+      } finally {
+        setReady(true);
+      }
+    }
+    void loadToday();
   }, [today]);
+
+  async function refreshSupplementCounts() {
+    setSupplementCounts(await getFoodSupplementCounts(today));
+  }
 
   function openEdit(record: FoodRecord) {
     setEditing(record);
@@ -54,6 +78,7 @@ export default function FoodPage() {
     setRecords((current) =>
       sortFoodRecords([record, ...current.filter((item) => item.id !== record.id)])
     );
+    void refreshSupplementCounts();
     showFeedback("已保存饮食记录");
   }
 
@@ -80,13 +105,13 @@ export default function FoodPage() {
     showFeedback(isUnplanned ? "已标记为计划外饮食" : "已标记为正常饮食");
   }
 
-  async function toggleDayStatus(field: keyof FoodDayStatus) {
-    const marker = await toggleFoodDayMarker(today, field);
-    setRecords((current) => marker
-      ? sortFoodRecords([...current, marker])
-      : current.filter((item) => item.content !== (field === "protein" ? "蛋白质达标" : "水达标")));
-    setDayStatus((current) => ({ ...current, [field]: !current[field] }));
-    showFeedback(marker ? `已记录${field === "protein" ? "蛋白质达标" : "水达标"}` : `已取消${field === "protein" ? "蛋白质达标" : "水达标"}`);
+  async function addSupplement(field: FoodSupplementField) {
+    if (supplementCounts[field] >= FOOD_SUPPLEMENT_MAX[field]) return;
+    const marker = await addFoodSupplementRecord(today, field);
+    if (!marker) return;
+    setRecords((current) => sortFoodRecords([...current, marker]));
+    setSupplementCounts((current) => ({ ...current, [field]: Math.min(FOOD_SUPPLEMENT_MAX[field], current[field] + 1) }));
+    showFeedback(`已记录${FOOD_SUPPLEMENT_MARKERS[field]}`);
   }
 
   async function remove(record: FoodRecord) {
@@ -94,9 +119,7 @@ export default function FoodPage() {
     if (!window.confirm(`删除“${record.content}”这条饮食记录吗？`)) return;
     await deleteFoodRecord(record.id);
     setRecords((current) => current.filter((item) => item.id !== record.id));
-    if (record.content === "蛋白质达标" || record.content === "水达标") {
-      setDayStatus((current) => ({ ...current, [record.content === "蛋白质达标" ? "protein" : "water"]: false }));
-    }
+    void refreshSupplementCounts();
     showFeedback("已删除饮食记录");
   }
 
@@ -117,22 +140,26 @@ export default function FoodPage() {
         {unestimatedCount > 0 && <p className="mt-1 text-xs text-ink-faint">部分记录未估算</p>}
       </section>
 
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          ["protein", "蛋白质"],
-          ["water", "水"],
-        ] as const).map(([field, label]) => {
-          const selected = dayStatus[field];
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {SUPPLEMENT_BUTTONS.map(({ field, label }) => {
+          const count = Math.min(supplementCounts[field], FOOD_SUPPLEMENT_MAX[field]);
+          const max = FOOD_SUPPLEMENT_MAX[field];
+          const complete = count >= max;
           return (
             <button
               key={field}
               type="button"
-              onClick={() => toggleDayStatus(field)}
-              aria-pressed={selected}
-              className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-sm transition ${selected ? "border-[#D8B84C] bg-[#FFF4C7] text-[#806B20]" : "border-line bg-surface text-ink-soft hover:bg-line/40"}`}
+              onClick={() => void addSupplement(field)}
+              disabled={complete}
+              aria-label={`${label}，已记录 ${count}/${max} 次`}
+              aria-pressed={complete}
+              className={`relative flex h-10 items-center justify-center overflow-hidden rounded-xl border text-sm transition disabled:cursor-default ${complete ? "border-[#D8D8D2] bg-[#ECECE8] text-[#999991]" : "border-line bg-surface text-ink-soft hover:bg-line/40"}`}
             >
-              {selected && <Check className="h-4 w-4" />}
-              {label}
+              {max === 1 && complete && <span className="pointer-events-none absolute inset-0 bg-[#E3E3DE]/60" />}
+              {max === 3 && <span className="pointer-events-none absolute inset-0 grid grid-cols-3" aria-hidden="true">
+                {Array.from({ length: max }, (_, index) => <span key={index} className={`${index < count ? "bg-[#E3E3DE]/75" : "bg-transparent"} ${index < max - 1 ? "border-r border-[#D9D9D2]/70" : ""}`} />)}
+              </span>}
+              <span className="relative z-10">{label}</span>
             </button>
           );
         })}

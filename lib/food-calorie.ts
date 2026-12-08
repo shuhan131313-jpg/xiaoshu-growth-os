@@ -80,7 +80,7 @@ function caloriesForDefault(entry: FoodCalorieEntry): number {
 
 export function estimateFoodCalories(content: string): FoodCalorieEstimate {
   const text = content.trim().toLowerCase();
-  if (!text || text === "蛋白质达标" || text === "水达标") return { kcal: null, matched: [], partial: false };
+  if (!text || ["蛋白质达标", "水达标", "维生素", "蛋白质", "逍遥丸", "参苓白术"].includes(text)) return { kcal: null, matched: [], partial: false };
   const candidates = FOOD_CALORIE_DATABASE.flatMap((entry) => entry.aliases.map((alias) => ({ entry, alias })))
     .sort((left, right) => right.alias.length - left.alias.length);
   const usedRanges: [number, number][] = [];
@@ -112,7 +112,7 @@ export function estimateFoodCalories(content: string): FoodCalorieEstimate {
 }
 
 export function isFoodMarker(content: string): boolean {
-  return content === "蛋白质达标" || content === "水达标";
+  return ["蛋白质达标", "水达标", "维生素", "蛋白质", "逍遥丸", "参苓白术"].includes(content);
 }
 
 export function effectiveFoodCalories(record: { content: string; calorieManual?: number; calorieEstimate?: number }): number | null {
