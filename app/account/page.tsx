@@ -385,37 +385,34 @@ export default function AccountPage() {
       </Card>
 
       {/* 支出大框 */}
-      <Card>
+      <Card className="rounded-xl border border-line bg-[#FFF8E6] p-3">
         <CardContent>
           <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
             支出
           </div>
-          <p className="mb-3 text-[13px] text-ink-faint">
-            自由输入，自动提取其中数字求和。如「午餐5 晚餐10」→ 15 元
-          </p>
-          <Label>支出内容</Label>
-          <Input
-            value={expenseText}
-            onChange={(e) => {
-              setExpenseText(e.target.value);
-              if (entryMessage?.type === "expense") setEntryMessage(null);
-            }}
-            onEnterSubmit={() => addRecord("expense", expenseText)}
-            enterKeyHint="done"
-            placeholder="午餐5 晚餐10"
-          />
+          <div className="flex items-center gap-2">
+            <Input
+              value={expenseText}
+              onChange={(e) => {
+                setExpenseText(e.target.value);
+                if (entryMessage?.type === "expense") setEntryMessage(null);
+              }}
+              onEnterSubmit={() => addRecord("expense", expenseText)}
+              enterKeyHint="done"
+              aria-label="支出内容"
+              placeholder="午餐5 晚餐10"
+              className="min-w-0 flex-1"
+            />
+            <Button
+              variant="accent"
+              className="h-11 shrink-0 px-4"
+              onClick={() => addRecord("expense", expenseText)}
+              disabled={expensePreview <= 0 || addingType !== null}
+            >
+              保存
+            </Button>
+          </div>
           {entryMessage?.type === "expense" && <p className="mt-1.5 text-xs text-ink-soft" role="status">{entryMessage.text}</p>}
-          <Button
-            variant="accent"
-            className="mt-3 w-full"
-            onClick={() => addRecord("expense", expenseText)}
-            disabled={expensePreview <= 0 || addingType !== null}
-          >
-            确认支出
-            {expensePreview > 0 && (
-              <span className="tabular">（{expensePreview} 元）</span>
-            )}
-          </Button>
 
           <FoldList
             className="mt-4"
@@ -477,37 +474,34 @@ export default function AccountPage() {
       </Card>
 
       {/* 收入大框 */}
-      <Card>
+      <Card className="rounded-xl border border-line bg-[#FDF0F2] p-3">
         <CardContent>
           <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
             收入
           </div>
-          <p className="mb-3 text-[13px] text-ink-faint">
-            自由输入，提取其中数字作为收入。如「红包10」或只写「10」
-          </p>
-          <Label>收入内容</Label>
-          <Input
-            value={incomeText}
-            onChange={(e) => {
-              setIncomeText(e.target.value);
-              if (entryMessage?.type === "income") setEntryMessage(null);
-            }}
-            onEnterSubmit={() => addRecord("income", incomeText)}
-            enterKeyHint="done"
-            placeholder="红包10 / 10"
-          />
+          <div className="flex items-center gap-2">
+            <Input
+              value={incomeText}
+              onChange={(e) => {
+                setIncomeText(e.target.value);
+                if (entryMessage?.type === "income") setEntryMessage(null);
+              }}
+              onEnterSubmit={() => addRecord("income", incomeText)}
+              enterKeyHint="done"
+              aria-label="收入内容"
+              placeholder="红包10 / 10"
+              className="min-w-0 flex-1"
+            />
+            <Button
+              variant="accent"
+              className="h-11 shrink-0 px-4"
+              onClick={() => addRecord("income", incomeText)}
+              disabled={incomePreview <= 0 || addingType !== null}
+            >
+              保存
+            </Button>
+          </div>
           {entryMessage?.type === "income" && <p className="mt-1.5 text-xs text-ink-soft" role="status">{entryMessage.text}</p>}
-          <Button
-            variant="accent"
-            className="mt-3 w-full"
-            onClick={() => addRecord("income", incomeText)}
-            disabled={incomePreview <= 0 || addingType !== null}
-          >
-            确认收入
-            {incomePreview > 0 && (
-              <span className="tabular">（{incomePreview} 元）</span>
-            )}
-          </Button>
 
           <FoldList
             className="mt-4"
