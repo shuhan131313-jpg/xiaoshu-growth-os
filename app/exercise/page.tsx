@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Dumbbell, Scale, CheckCircle2, Check, Trash2, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, Dumbbell, Scale, Check, Trash2, Pencil } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,7 +159,6 @@ export default function ExercisePage() {
     }
     return result;
   }, [weights]);
-  const [bowelNote, setBowelNote] = useState("");
   const [bowelDoneToday, setBowelDoneToday] = useState(false);
   const [bowelLog, setBowelLog] = useState<BowelRecord[]>([]); // 最新在前
   const exerciseSavingRef = useRef(false);
@@ -255,8 +254,6 @@ export default function ExercisePage() {
     setBowelLog(bSorted);
     const todayB = bSorted.find((b) => b.date === todayKey());
     setBowelDoneToday(!!todayB);
-    if (todayB) setBowelNote(todayB.note || "");
-    else setBowelNote("");
   }
 
   async function updateGoalTargetDate(value: string) {
@@ -309,13 +306,10 @@ export default function ExercisePage() {
     if (bowelSavingRef.current) return;
     bowelSavingRef.current = true;
     try {
-      if (bowelDoneToday) {
-        const ex = await repos.bowel.whereDate(todayKey());
-        if (ex.length > 0) await repos.bowel.delete(ex[0].id!);
-      } else {
+      // 快捷打卡是幂等的：当天已经有记录时不重复新增，也不误删已有记录。
+      if (!bowelDoneToday) {
         await repos.bowel.add({
           date: todayKey(),
-          note: bowelNote.trim() || undefined,
           createdAt: Date.now(),
         });
       }
@@ -427,6 +421,19 @@ export default function ExercisePage() {
 
   return (
     <div className="space-y-5">
+      <button
+        type="button"
+        onClick={() => void toggleBowel()}
+        disabled={bowelDoneToday || bowelSavingRef.current}
+        aria-label={bowelDoneToday ? "今日已记录排便" : "记录今日排便"}
+        aria-pressed={bowelDoneToday}
+        title={bowelDoneToday ? "今日已记录排便" : "记录今日排便"}
+        className={`fixed right-4 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-xl shadow-card transition hover:scale-105 disabled:cursor-default disabled:opacity-60 ${
+          bowelDoneToday ? "ring-2 ring-primary/20" : ""
+        }`}
+      >
+        <span aria-hidden="true">💩</span>
+      </button>
       <PageHeader title="运动" desc="记录每一次流汗，看见坚持的形状" />
 
       <div className="grid grid-cols-3 divide-x divide-line border-y border-line py-2.5 text-center">
@@ -854,37 +861,8 @@ export default function ExercisePage() {
         <Card>
           <CardContent>
             <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
-              <CheckCircle2 className="h-4 w-4" /> 排便记录
+              <span aria-hidden="true">💩</span> 排便记录
             </div>
-            <p className="mb-3 text-[13px] text-ink-faint">
-              极简打卡，记录每日状态
-            </p>
-            {!bowelDoneToday && (
-              <div>
-                <Label>备注（可选）</Label>
-                <Input
-                  value={bowelNote}
-                  onChange={(e) => setBowelNote(e.target.value)}
-                  onEnterSubmit={toggleBowel}
-                  enterKeyHint="done"
-                  placeholder="状态、备注…"
-                />
-              </div>
-            )}
-            <Button
-              variant={bowelDoneToday ? "soft" : "accent"}
-              className="mt-3 w-full"
-              onClick={toggleBowel}
-            >
-              {bowelDoneToday ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4" /> 今日已打卡
-                </>
-              ) : (
-                "标记今日完成"
-              )}
-            </Button>
-
             {bowelLog.length > 0 && (
               <div className="mt-4">
                 <FoldList

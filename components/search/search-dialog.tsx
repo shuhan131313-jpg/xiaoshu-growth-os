@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { db } from "@/lib/db/db";
 
@@ -57,6 +58,7 @@ async function collectAll(): Promise<Hit[]> {
 }
 
 export function GlobalSearch() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [all, setAll] = useState<Hit[]>([]);
@@ -73,6 +75,9 @@ export function GlobalSearch() {
       .sort((a, b) => (a.date < b.date ? 1 : -1))
       .slice(0, 50);
   }, [all, q]);
+
+  // 运动页的右上角由排便快捷打卡按钮占用，其他页面继续保留全站搜索。
+  if (pathname === "/exercise") return null;
 
   return (
     <>
