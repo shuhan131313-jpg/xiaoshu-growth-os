@@ -568,21 +568,18 @@ export default function ExercisePage() {
       )}
 
       {/* 运动打卡（与体重模块一致的小框样式） */}
-      <Card>
+      <Card className="rounded-xl border border-line bg-[#FFF8E6] p-3">
         <CardContent>
           <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
             <Dumbbell className="h-4 w-4" /> 运动打卡
           </div>
-          <p className="mb-3 text-[13px] text-ink-faint">
-            记录今天的项目与时长，自动留存历史
-          </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
             <div className="min-w-0">
-              <Label htmlFor="exercise-project">运动项目</Label>
               <select
                 id="exercise-project"
                 value={checkInProject}
                 onChange={(e) => setCheckInProject(e.target.value)}
+                aria-label="运动项目"
                 className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="" disabled>请选择</option>
@@ -591,7 +588,6 @@ export default function ExercisePage() {
               </select>
             </div>
             <div className="min-w-0">
-              <Label htmlFor="exercise-duration">时长（分钟）</Label>
               <Input
                 id="exercise-duration"
                 type="number"
@@ -600,18 +596,19 @@ export default function ExercisePage() {
                 onChange={(e) => setDuration(e.target.value)}
                 onEnterSubmit={saveExercise}
                 enterKeyHint="done"
+                aria-label="运动时长"
                 placeholder="30"
               />
             </div>
+            <Button
+              variant="accent"
+              className="h-11 shrink-0 px-3"
+              onClick={saveExercise}
+              disabled={!checkInProject || !duration}
+            >
+              保存
+            </Button>
           </div>
-          <Button
-            variant="accent"
-            className="mt-3 w-full"
-            onClick={saveExercise}
-            disabled={!checkInProject || !duration}
-          >
-            <Dumbbell className="h-4 w-4" /> 保存今日运动
-          </Button>
         </CardContent>
       </Card>
 
@@ -729,33 +726,33 @@ export default function ExercisePage() {
       {/* 身体指标：体重 / 排便 */}
       <div className="space-y-5 pt-1">
         {/* 体重 */}
-        <Card id="weight-record">
+        <Card id="weight-record" className="rounded-xl border border-line bg-[#FDF0F2] p-3">
           <CardContent>
             <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
               <Scale className="h-4 w-4" /> 体重
             </div>
-            <p className="mb-3 text-[13px] text-ink-faint">
-              记录每日体重，自动留存历史
-            </p>
-            <Label>今日体重（kg）</Label>
-            <Input
-              type="number"
-              step="0.1"
-              inputMode="decimal"
-              value={weightInput}
-              onChange={(e) => setWeightInput(e.target.value)}
-              onEnterSubmit={saveWeight}
-              enterKeyHint="done"
-              placeholder="如 65.5"
-            />
-            <Button
-              variant="accent"
-              className="mt-3 w-full"
-              onClick={saveWeight}
-              disabled={!weightInput.trim()}
-            >
-              保存今日体重
-            </Button>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                step="0.1"
+                inputMode="decimal"
+                value={weightInput}
+                onChange={(e) => setWeightInput(e.target.value)}
+                onEnterSubmit={saveWeight}
+                enterKeyHint="done"
+                aria-label="今日体重"
+                placeholder="如 65.5"
+                className="min-w-0 flex-1"
+              />
+              <Button
+                variant="accent"
+                className="h-11 shrink-0 px-4"
+                onClick={saveWeight}
+                disabled={!weightInput.trim()}
+              >
+                保存
+              </Button>
+            </div>
             <div className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-faint">
               <Label className="text-xs text-ink-faint">最终目标日期</Label>
               <Input
@@ -858,7 +855,7 @@ export default function ExercisePage() {
         </Card>
 
         {/* 排便记录 */}
-        <Card>
+        <Card className="rounded-xl border border-line bg-[#F5F0FA] p-3">
           <CardContent>
             <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
               <span aria-hidden="true">💩</span> 排便记录
