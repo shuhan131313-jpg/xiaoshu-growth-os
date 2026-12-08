@@ -20,7 +20,6 @@ import {
   type FoodSupplementField,
 } from "@/lib/food";
 import { foodDaySummary, formatFoodDate, sortFoodRecords } from "@/lib/food-rules";
-import { effectiveFoodCalories, isFoodMarker } from "@/lib/food-calorie";
 import { todayKey } from "@/lib/utils";
 import type { FoodRecord } from "@/lib/db/db";
 
@@ -43,9 +42,6 @@ export default function FoodPage() {
   const [feedback, setFeedback] = useState("");
   const foodSavingRef = useRef(false);
   const summary = foodDaySummary(records);
-  const estimatedCalories = records.reduce((sum, record) => sum + (effectiveFoodCalories(record) ?? 0), 0);
-  const estimatedCount = records.filter((record) => !isFoodMarker(record.content) && effectiveFoodCalories(record) != null).length;
-  const unestimatedCount = records.filter((record) => !isFoodMarker(record.content) && effectiveFoodCalories(record) == null).length;
 
   useEffect(() => {
     async function loadToday() {
@@ -132,15 +128,7 @@ export default function FoodPage() {
           : "随手记下什么时候吃了什么，不做评价"}
       />
 
-      <section className="border-y border-line py-3">
-        <p className="text-xs text-ink-faint">今日摄入 · 估算</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-primary">
-          {estimatedCount > 0 ? `≈ ${Math.round(estimatedCalories)} kcal` : "—"}
-        </p>
-        {unestimatedCount > 0 && <p className="mt-1 text-xs text-ink-faint">部分记录未估算</p>}
-      </section>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-4 gap-1.5">
         {SUPPLEMENT_BUTTONS.map(({ field, label }) => {
           const count = Math.min(supplementCounts[field], FOOD_SUPPLEMENT_MAX[field]);
           const max = FOOD_SUPPLEMENT_MAX[field];
@@ -153,7 +141,7 @@ export default function FoodPage() {
               disabled={complete}
               aria-label={`${label}，已记录 ${count}/${max} 次`}
               aria-pressed={complete}
-              className={`relative flex h-10 items-center justify-center overflow-hidden rounded-xl border text-sm transition disabled:cursor-default ${complete ? "border-[#D8D8D2] bg-[#ECECE8] text-[#999991]" : "border-line bg-surface text-ink-soft hover:bg-line/40"}`}
+              className={`relative flex h-9 items-center justify-center overflow-hidden rounded-lg border px-1 text-xs transition disabled:cursor-default ${complete ? "border-[#D8D8D2] bg-[#ECECE8] text-[#999991]" : "border-line bg-surface text-ink-soft hover:bg-line/40"}`}
             >
               {max === 1 && complete && <span className="pointer-events-none absolute inset-0 bg-[#E3E3DE]/60" />}
               {max === 3 && <span className="pointer-events-none absolute inset-0 grid grid-cols-3" aria-hidden="true">

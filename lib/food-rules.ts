@@ -2,9 +2,9 @@ export interface FoodRecordData {
   date: string;
   content: string;
   isUnplanned: boolean;
-  /** 自动估算值；旧记录缺少时可按内容懒估算。 */
+  /** 仅为兼容历史备份；当前应用不再写入或展示热量。 */
   calorieEstimate?: number;
-  /** 用户手动覆盖值；为空时回退到自动估算。 */
+  /** 仅为兼容历史备份；当前应用不再写入或展示热量。 */
   calorieManual?: number;
   createdAt: number;
   updatedAt: number;
