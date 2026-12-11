@@ -109,7 +109,40 @@ export default function TimePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="苹果时钟" desc="把一天的时间段画在一只 24 小时的小苹果上" />
+      <PageHeader title="苹果时钟" />
+
+      <Card className="rounded-xl border border-line bg-[#F1F5FB] p-3">
+        <CardContent>
+          <form onSubmit={addManualBlock} className="space-y-2">
+            <div className="flex w-full gap-1.5" role="group" aria-label="时间段类型和内容">
+              {MANUAL_TIME_BLOCK_KINDS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setKind(item.value)}
+                  className={`min-w-0 flex-1 rounded-xl border px-1 py-2 text-[11px] transition ${kind === item.value ? "border-primary bg-[#E8EEF5] font-medium text-primary" : "border-line bg-surface text-ink-soft"}`}
+                  style={kind === item.value ? { boxShadow: `inset 0 -2px 0 ${item.color}` } : undefined}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <Input
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                placeholder="内容"
+                aria-label="具体做了什么"
+                className="h-10 w-[15%] shrink-0 px-2 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-[2fr_2fr_1fr] gap-2">
+              <Input type="text" inputMode="numeric" maxLength={5} value={startTime} onChange={(event) => setStartTime(event.target.value)} placeholder="开始 0300" aria-label="开始时间" />
+              <Input type="text" inputMode="numeric" maxLength={5} value={endTime} onChange={(event) => setEndTime(event.target.value)} placeholder="结束 0530" aria-label="结束时间" />
+              <Button variant="accent" className="h-11 min-w-0 px-1 text-xs" type="submit">记录</Button>
+            </div>
+          </form>
+          {message && <p className="mt-2 text-center text-xs text-ink-faint">{message}</p>}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardContent className="flex flex-col items-center gap-3">
@@ -132,34 +165,6 @@ export default function TimePage() {
             })}
           </div>
           <AppleClock blocks={dayBlocks} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent>
-          <p className="mb-3 text-sm font-medium text-primary">手动记录时间段</p>
-          <form onSubmit={addManualBlock} className="space-y-2">
-            <Input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="具体做了什么？" />
-            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="时间段类型">
-              {MANUAL_TIME_BLOCK_KINDS.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setKind(item.value)}
-                  className={`min-w-0 rounded-xl border px-2 py-2 text-xs transition ${kind === item.value ? "border-primary bg-[#E8EEF5] font-medium text-primary" : "border-line bg-surface text-ink-soft"}`}
-                  style={kind === item.value ? { boxShadow: `inset 0 -2px 0 ${item.color}` } : undefined}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Input type="text" inputMode="numeric" maxLength={5} value={startTime} onChange={(event) => setStartTime(event.target.value)} placeholder="开始 0300" aria-label="开始时间" />
-              <Input type="text" inputMode="numeric" maxLength={5} value={endTime} onChange={(event) => setEndTime(event.target.value)} placeholder="结束 0530" aria-label="结束时间" />
-            </div>
-            <Button variant="accent" className="w-full" type="submit">记录时间段</Button>
-          </form>
-          {message && <p className="mt-2 text-center text-xs text-ink-faint">{message}</p>}
         </CardContent>
       </Card>
 
