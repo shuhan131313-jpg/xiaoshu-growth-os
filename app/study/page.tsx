@@ -22,7 +22,6 @@ export default function StudyPage() {
   const [immersive, setImmersive] = useState(false);
   const [fontSize, setFontSize] = useState(20);
   const [home, setHome] = useState(true);
-  const bookFileInput = useRef<HTMLInputElement>(null);
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
   const activeRef = useRef<StudyDocument | null>(null);
@@ -106,7 +105,7 @@ export default function StudyPage() {
     {!immersive && <header className="study-header"><small>A ROOM OF ONE’S OWN</small><h1>书房 <i>THE STUDY</i></h1><p>留一盏灯，给尚未写下的句子。</p></header>}
     <div className="study-tools"><span role="status">{status}</span>{(active || trash || !home) && <button onClick={() => { if (trash) { setTrash(false); setActive(null); setHome(true); } else goBack(); }}>返回书架</button>}{active && <button onClick={() => setImmersive(!immersive)}>{immersive ? "退出沉浸" : "沉浸"}</button>}</div>
     {home && !active && !trash ? <div className="study-bookshelf">
-      <div className="study-shelf"><div className="study-shelf-head"><h2>正在看的书</h2><button type="button" className="study-shelf-action" onClick={() => bookFileInput.current?.click()}>＋ 导入书籍</button><input ref={bookFileInput} className="study-file-input" type="file" accept=".epub,.txt,application/epub+zip,text/plain" onChange={e => { void importText(e.target.files?.[0]); e.target.value = ""; }} /></div><div className="study-shelf-books">{shelfRows("book").map(shelfBook)}{!shelfRows("book").length && <p>这里会放你导入的书。</p>}</div></div>
+      <div className="study-shelf"><div className="study-shelf-head"><h2>正在看的书</h2><label className="study-shelf-action study-upload-action"><span aria-hidden="true">＋ 导入书籍</span><input className="study-file-input" aria-label="导入书籍" type="file" accept=".epub,.txt,application/epub+zip,text/plain" onClick={() => setStatus("请选择 EPUB 或 TXT 文件")} onChange={e => { void importText(e.target.files?.[0]); e.target.value = ""; }} /></label></div><div className="study-shelf-books">{shelfRows("book").map(shelfBook)}{!shelfRows("book").length && <p>这里会放你导入的书。</p>}</div></div>
       <div className="study-shelf"><div className="study-shelf-head"><h2>我的作品</h2><button className="study-shelf-action" onClick={() => create("manuscript")}>＋ 新建文章</button></div><div className="study-shelf-books">{shelfRows("manuscript").map(shelfBook)}{!shelfRows("manuscript").length && <p>给下一部作品留个位置。</p>}</div></div>
       <div className="study-shelf"><div className="study-shelf-head"><h2>随笔集</h2><button className="study-shelf-action" onClick={() => create("fragmentBook")}>＋ 新建随笔集</button></div><div className="study-shelf-books">{shelfRows("fragmentBook").map(shelfBook)}{shelfRows("fragment").map(shelfBook)}{!shelfRows("fragmentBook").length && !shelfRows("fragment").length && <p>把零散的句子收进一本书里。</p>}</div></div>
       <button className="study-trash-corner" aria-label="打开回收站" title="回收站" onClick={() => { setTrash(true); setHome(false); }}><Trash2 size={19} /><span>回收站</span></button>
