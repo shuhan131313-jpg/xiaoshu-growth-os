@@ -1,6 +1,6 @@
 import { db } from "../db/db";
 
-export type StudyKind = "book" | "manuscript" | "chapter" | "fragment" | "note" | "gallery";
+export type StudyKind = "book" | "manuscript" | "chapter" | "fragmentBook" | "fragment" | "note" | "gallery";
 export interface StudyDocument {
   id: string;
   kind: StudyKind;
