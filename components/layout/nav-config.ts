@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/food", label: "饮食记录", en: "Food", icon: Utensils },
   { href: "/tarot", label: "塔罗学习", en: "Tarot", icon: Sparkles },
   { href: "/boxplot", label: "箱型图", en: "Box Plot", icon: Box },
-  { href: "/reading", label: "阅读", en: "Reading", icon: BookOpen },
+  { href: "/study", label: "书房", en: "The Study", icon: BookOpen },
   { href: "/research", label: "专注", en: "Focus", icon: PenLine },
   { href: "/time", label: "苹果时钟", en: "Time Clock", icon: Clock3 },
   { href: "/experiment", label: "实验", en: "Experiment", icon: FlaskConical },
