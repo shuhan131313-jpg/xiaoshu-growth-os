@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fileToBase64, newStudyDocument, saveStudyDocument, studyDocuments, type StudyDocument, type StudyKind } from "@/lib/study/store";
+import { deleteStudyDocuments, fileToBase64, newStudyDocument, saveStudyDocument, studyDocuments, type StudyDocument, type StudyKind } from "@/lib/study/store";
 import { nextTheme, STUDY_FONTS, STUDY_THEMES } from "@/lib/study/themes";
 import { EpubReader } from "@/components/study/epub-reader";
 import { StudyArt, STUDY_SCENES, type StudyScene } from "@/components/study/study-art";
@@ -12,7 +12,7 @@ import "@fontsource/vt323/400.css";
 import "./study.css";
 import "./reader.css";
 
-const spaces: [StudyKind, string][] = [["book", "藏书室"], ["manuscript", "我的作品"], ["fragment", "随笔手札"], ["note", "阅读笔记"]];
+const spaces: [StudyKind, string][] = [["book", "藏书室"], ["manuscript", "我的作品"], ["fragment", "随笔手札"]];
 export default function StudyPage() {
   const [documents, setDocuments] = useState<StudyDocument[]>([]);
   const [space, setSpace] = useState<StudyKind>("fragment");
@@ -49,6 +49,16 @@ export default function StudyPage() {
     document.scene = parent?.scene || STUDY_THEMES[document.theme].scene;
     persist(document); setActive(document);
   }
+  function permanentlyDelete() {
+    if (!active || !confirm("彻底删除后无法恢复，确定删除？")) return;
+    const ids = [active.id, ...documents.filter(row => row.parentId === active.id).map(row => row.id)];
+    setStatus("正在彻底删除…");
+    queue.current = queue.current.catch(() => {}).then(() => deleteStudyDocuments(ids)).then(() => {
+      setDocuments(rows => rows.filter(row => !ids.includes(row.id)));
+      setActive(null);
+      setStatus("已彻底删除");
+    }, () => setStatus("删除失败，请重试"));
+  }
   function exportText(markdown: boolean) {
     if (!active) return;
     const chapters = documents.filter(row => row.parentId === active.id && !row.deleted).sort((a,b) => a.order-b.order);
@@ -68,8 +78,8 @@ export default function StudyPage() {
   return <section className={`study ${immersive ? "study-immersive" : ""}`}>
     {!immersive && <header className="study-header"><small>A ROOM OF ONE’S OWN</small><h1>书房 <i>THE STUDY</i></h1><p>留一盏灯，给尚未写下的句子。</p><nav>{spaces.map(([key, label]) => <button key={key} aria-pressed={space === key} onClick={() => { setSpace(key); setActive(null); setTrash(false); }}>{label}</button>)}<button onClick={() => { setTrash(!trash); setActive(null); }}>回收站</button></nav></header>}
     <div className="study-tools"><span role="status">{status}</span>{active && <><button onClick={() => setActive(null)}>返回收藏</button><button onClick={() => setImmersive(!immersive)}>{immersive ? "退出沉浸" : "沉浸"}</button></>}</div>
-    {!active ? <><div className="study-tools"><input aria-label="搜索书房" placeholder="在文字中寻找…" value={query} onChange={e => setQuery(e.target.value)} /><button onClick={() => create()}>＋ 新建</button>{space === "book" && <label>导入 EPUB / TXT<input type="file" accept=".epub,.txt" onChange={e => void importText(e.target.files?.[0])} /></label>}</div><div className="study-wall">{documents.filter(row => !!row.deleted === trash && (trash || row.kind === space) && `${row.title}\n${row.text}`.includes(query)).sort((a,b) => b.updatedAt-a.updatedAt).map(row => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; return <button key={row.id} className={`study-card study-${t.layout}`} style={{ background: t.paper, color: t.ink, fontFamily: row.font || t.font }} onClick={() => setActive(row)}><StudyArt scene={(row.scene || t.scene) as StudyScene} /><small>{t.mark}</small><h2>{row.title || "无题"}</h2><p>{row.text.slice(0, 220) || (row.format === "epub" ? "一本等待翻开的书。" : "在这里，写下第一句话。")}</p><span>✧</span></button>; })}</div></> : <>
-      {!immersive && <div className="study-tools"><button onClick={() => { const value = nextTheme(documents.map(row => row.theme), active.theme); edit({ theme: value, scene: STUDY_THEMES[value].scene, font: STUDY_THEMES[value].font }); }}>换个设计</button><button onClick={() => edit({ scene: STUDY_SCENES[(STUDY_SCENES.indexOf((active.scene || theme.scene) as StudyScene) + 1) % STUDY_SCENES.length] })}>换张插画</button>{active.format !== "epub" && <><label>字体 <select aria-label="写作字体" value={active.font || theme.font} onChange={e => edit({ font: e.target.value })}>{STUDY_FONTS.map(option => <option key={option.name} value={option.css}>{option.name}</option>)}</select></label><label>字号 <input type="number" min="14" max="40" value={fontSize} onChange={e => setFontSize(Math.max(14, Math.min(40, Number(e.target.value))))} /></label><button onClick={() => exportText(false)}>TXT</button><button onClick={() => exportText(true)}>Markdown</button></>}<button onClick={() => { if (active.deleted || confirm("移入回收站？可以恢复。")) edit({ deleted: !active.deleted }); }}>{active.deleted ? "恢复" : "移入回收站"}</button></div>}
+    {!active ? <><div className="study-tools"><input aria-label="搜索书房" placeholder="在文字中寻找…" value={query} onChange={e => setQuery(e.target.value)} />{!trash && <><button onClick={() => create()}>＋ 新建</button>{space === "book" && <label>导入 EPUB / TXT<input type="file" accept=".epub,.txt" onChange={e => { void importText(e.target.files?.[0]); e.target.value = ""; }} /></label>}</>}</div><div className="study-wall">{documents.filter(row => !!row.deleted === trash && (trash || row.kind === space) && `${row.title}\n${row.text}`.includes(query)).sort((a,b) => b.updatedAt-a.updatedAt).map(row => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; return <button key={row.id} className={`study-card study-${t.layout}`} style={{ background: t.paper, color: t.ink, fontFamily: row.font || t.font }} onClick={() => setActive(row)}><StudyArt scene={(row.scene || t.scene) as StudyScene} /><small>{t.mark}</small><h2>{row.title || "无题"}</h2><p>{row.text.slice(0, 220) || (row.format === "epub" ? "一本等待翻开的书。" : "在这里，写下第一句话。")}</p><span>✧</span></button>; })}</div></> : <>
+      {!immersive && <div className="study-tools"><button onClick={() => { const value = nextTheme(documents.map(row => row.theme), active.theme); edit({ theme: value, scene: STUDY_THEMES[value].scene, font: STUDY_THEMES[value].font }); }}>换个设计</button><button onClick={() => edit({ scene: STUDY_SCENES[(STUDY_SCENES.indexOf((active.scene || theme.scene) as StudyScene) + 1) % STUDY_SCENES.length] })}>换张插画</button>{active.format !== "epub" && <><label>字体 <select aria-label="写作字体" value={active.font || theme.font} onChange={e => edit({ font: e.target.value })}>{STUDY_FONTS.map(option => <option key={option.name} value={option.css}>{option.name}</option>)}</select></label><label>字号 <input type="number" min="14" max="40" value={fontSize} onChange={e => setFontSize(Math.max(14, Math.min(40, Number(e.target.value))))} /></label><button onClick={() => exportText(false)}>TXT</button><button onClick={() => exportText(true)}>Markdown</button></>}<button onClick={() => { if (active.deleted || confirm("移入回收站？可以恢复。")) edit({ deleted: !active.deleted }); }}>{active.deleted ? "恢复" : "移入回收站"}</button>{active.deleted && <button onClick={permanentlyDelete}>彻底删除</button>}</div>}
       {(active.kind === "manuscript" || active.kind === "chapter") && <aside className="study-tools"><button onClick={() => create("chapter", parentId)}>＋ 章节</button>{chapters.map(chapter => <button key={chapter.id} onClick={() => setActive(chapter)}>{chapter.title || "未命名章节"}</button>)}</aside>}
       {active.format === "epub" ? <EpubReader book={active} onChange={edit} /> : <article className={`study-page study-${theme.layout}`} style={{ background: theme.paper, color: theme.ink, fontFamily: active.font || theme.font, borderColor: theme.accent }}>
         <StudyArt scene={(active.scene || theme.scene) as StudyScene} /><small>{theme.mark}</small><input aria-label="作品标题" placeholder="无题" value={active.title} onChange={e => edit({ title: e.target.value })} />

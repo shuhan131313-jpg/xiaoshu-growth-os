@@ -31,6 +31,11 @@ export async function saveStudyDocument(document: StudyDocument) {
     else await db.settings.add({ key, value: document });
   });
 }
+export async function deleteStudyDocuments(ids: string[]) {
+  await db.transaction("rw", db.settings, async () => {
+    await db.settings.where("key").anyOf(ids.map(id => prefix + id)).delete();
+  });
+}
 export function newStudyDocument(kind: StudyKind, theme: number, parentId?: string): StudyDocument {
   return { id: crypto.randomUUID(), kind, parentId, title: "", text: "", theme, order: Date.now(), updatedAt: Date.now() };
 }
