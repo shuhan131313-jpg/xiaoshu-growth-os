@@ -17,6 +17,8 @@
 .study-background-picker button[aria-pressed="true"]{border-color:#315273;box-shadow:0 0 0 2px #31527355}
 
 .study-editor-layout{display:grid;grid-template-columns:190px minmax(0,1fr) 175px;gap:22px;align-items:start}
+.study-editor-nav{margin:0 0 16px;min-height:34px}
+.study-editor-nav h1{margin:0 auto 0 0;font:26px Georgia,serif;line-height:1.2}
 .study-editor-main{min-width:0}
 .study-editor-main .study-page{padding:38px;min-height:680px}
 .study-outline,.study-editor-actions{position:sticky;top:20px;min-width:0;border:1px solid #d8d1c6;background:#f7f5f0;padding:12px}
