@@ -132,7 +132,6 @@ export async function getFoodSupplementCounts(date: string): Promise<Record<Food
   const records = await db.foodRecords.where("date").equals(date).toArray();
   const counts: Record<FoodSupplementField, number> = { vitamin: 0, protein: 0, xiaoyao: 0, shenling: 0 };
   for (const record of records) {
-    if (record.isUnplanned) continue;
     const field = foodSupplementFieldForContent(record.content);
     if (field) counts[field] += 1;
   }
@@ -144,9 +143,9 @@ export async function addFoodSupplementRecord(date: string, field: FoodSupplemen
   const content = FOOD_SUPPLEMENT_MARKERS[field];
   return db.transaction("rw", db.foodRecords, async () => {
     const records = await db.foodRecords.where("date").equals(date).toArray();
-    const count = records.filter((record) => !record.isUnplanned && foodSupplementFieldForContent(record.content) === field).length;
+    const count = records.filter((record) => foodSupplementFieldForContent(record.content) === field).length;
     if (count >= FOOD_SUPPLEMENT_MAX[field]) return null;
-    const record = createFoodRecordData(content, false, now);
+    const record = createFoodRecordData(content, true, now);
     if (record.date !== date) record.date = date;
     const id = await db.foodRecords.add(record);
     return { ...record, id };

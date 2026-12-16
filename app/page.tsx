@@ -17,7 +17,9 @@ import {
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { todayKey, greeting, weekdayCN } from "@/lib/utils";
-import { getTodayTaskMap, getHeatmap, setTodayTask } from "@/lib/summary";
+import { getHeatmap } from "@/lib/summary";
+import { studyWritingCounts } from "@/lib/study/store";
+import { db } from "@/lib/db/db";
 import { repos } from "@/lib/db/repo";
 import type { DailyMainRecord, WeightRecord } from "@/lib/db/db";
 import { getDailyMain } from "@/lib/mainline";
@@ -37,9 +39,8 @@ import {
   WEIGHT_GOAL_STAGE_JIN,
 } from "@/lib/weight-goal";
 
-const PROGRESS_KEYS = ["exercise", "reading", "research", "gratitude", "food", "account"] as const;
+const PROGRESS_KEYS = ["exercise", "study", "research", "gratitude", "food", "account"] as const;
 type ProgressKey = (typeof PROGRESS_KEYS)[number];
-const AUTO_KEYS = new Set<ProgressKey>(["exercise", "research", "gratitude", "food", "account"]);
 type WorkSegment = { kind: "focus" | "exercise"; duration: number; createdAt: number };
 
 const MODULES: Record<ProgressKey, {
@@ -48,7 +49,7 @@ const MODULES: Record<ProgressKey, {
   icon: typeof Dumbbell;
 }> = {
   exercise: { label: "运动", href: "/exercise", icon: Dumbbell },
-  reading: { label: "阅读", href: "/reading", icon: BookOpen },
+  study: { label: "书房", href: "/study", icon: BookOpen },
   research: { label: "专注", href: "/research", icon: PenLine },
   gratitude: { label: "好运来", href: "/gratitude", icon: Heart },
   food: { label: "饮食记录", href: "/food", icon: Utensils },
@@ -127,7 +128,7 @@ function WeightGoalCard({ settings, records }: { settings: WeightGoalSettings | 
 
 export default function TodayPage() {
   const date = useMemo(() => todayKey(), []);
-  const [taskMap, setTaskMap] = useState<Record<string, boolean>>({});
+  const [writingCounts, setWritingCounts] = useState<Record<string, number>>({});
   const [duration, setDuration] = useState(0);
   const [workSegments, setWorkSegments] = useState<WorkSegment[]>([]);
   const [weightRecords, setWeightRecords] = useState<WeightRecord[]>([]);
@@ -143,9 +144,10 @@ export default function TodayPage() {
   const [foodSummary, setFoodSummary] = useState({ total: 0, unplanned: 0 });
 
   async function load() {
+    // 旧首页阅读手动打卡已经由书房写作量取代，移除这类过时标记。
+    await db.dailyTasks.where("key").equals("reading").delete();
     const workDate = activityDayKey();
-    const [map, heatmap, exerciseAll, researchAll, gratitude, dailyMain, foodRecords, accountRecords, weights, rawGoalSettings] = await Promise.all([
-      getTodayTaskMap(date),
+    const [heatmap, exerciseAll, researchAll, gratitude, dailyMain, foodRecords, accountRecords, weights, rawGoalSettings] = await Promise.all([
       getHeatmap(7),
       repos.exercise.all(),
       repos.research.all(),
@@ -175,12 +177,12 @@ export default function TodayPage() {
         .filter((record) => Number(record.duration) > 0)
         .map((record) => ({ kind: "focus" as const, duration: Number(record.duration), createdAt: record.createdAt })),
     ].sort((a, b) => a.createdAt - b.createdAt);
-    setTaskMap(map);
+    const writing = await studyWritingCounts(heatmap.map(item => item.date));
+    setWritingCounts(writing);
     setDuration(segments.reduce((sum, segment) => sum + segment.duration, 0));
     setWorkSegments(segments);
     const habitStatus = await Promise.all(heatmap.map(async ({ date: day }) => {
-      const [tasks, gratitudeRows, foodRows, accountRows] = await Promise.all([
-        getTodayTaskMap(day),
+      const [gratitudeRows, foodRows, accountRows] = await Promise.all([
         repos.gratitude.whereDate(day),
         repos.foodRecords.whereDate(day),
         repos.account.whereDate(day),
@@ -191,7 +193,7 @@ export default function TodayPage() {
         date: day,
         status: {
           exercise: exerciseRows.length > 0,
-          reading: !!tasks.reading,
+          study: (writing[day] || 0) > 50,
           research: researchRows.length > 0,
           gratitude: gratitudeRows.length > 0,
           food: foodRows.length > 0,
@@ -221,23 +223,19 @@ export default function TodayPage() {
     const onWeightUpdated = () => void load();
     window.addEventListener("weight-records-updated", onWeightUpdated);
     window.addEventListener("weight-goal-updated", onWeightUpdated);
+    window.addEventListener("study-writing-updated", onWeightUpdated);
     return () => {
       window.removeEventListener("weight-records-updated", onWeightUpdated);
       window.removeEventListener("weight-goal-updated", onWeightUpdated);
+      window.removeEventListener("study-writing-updated", onWeightUpdated);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function toggleReading(done: boolean) {
-    const next = !done;
-    setTaskMap((current) => ({ ...current, reading: next }));
-    await setTodayTask(date, "reading", next);
-  }
-
   const now = new Date();
   const moduleStatus: Record<ProgressKey, boolean> = {
     exercise: exCount > 0,
-    reading: !!taskMap.reading,
+    study: (writingCounts[date] || 0) > 50,
     research: rsCount > 0,
     gratitude: gratitudeCount > 0,
     food: foodSummary.total > 0,
@@ -291,13 +289,12 @@ export default function TodayPage() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink">今日进度</h2>
-          <span className="text-xs text-ink-faint">阅读可手动标记完成</span>
+          <span className="text-xs text-ink-faint">书房今日新增超过 50 字即完成</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {PROGRESS_KEYS.map((key) => {
             const module = MODULES[key];
             const done = moduleStatus[key];
-            const auto = AUTO_KEYS.has(key);
             const Icon = module.icon;
             return (
               <div key={key} className={`flex min-h-[92px] flex-col rounded-lg border px-2.5 py-2.5 ${done ? "border-[#E8D89A] bg-[#FFF6D6]" : "border-line bg-[#F2F2F0]"}`}>
@@ -308,15 +305,9 @@ export default function TodayPage() {
                   </div>
                   <p className="mt-2 text-xs font-medium leading-tight text-ink">{module.label}</p>
                 </Link>
-                {auto ? (
-                  <span className={`mt-1 text-[10px] ${done ? "text-[#9A7600]" : "text-ink-faint"}`}>
-                    {done ? "已完成" : "未记录"}
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => toggleReading(done)} className={`mt-1 w-full text-left text-[10px] ${done ? "text-[#9A7600]" : "text-primary"}`}>
-                    {done ? "已完成 · 取消" : "标记完成"}
-                  </button>
-                )}
+                <span className={`mt-1 text-[10px] ${done ? "text-[#9A7600]" : "text-ink-faint"}`}>
+                  {done ? "已完成" : "未记录"}
+                </span>
               </div>
             );
           })}

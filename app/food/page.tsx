@@ -16,7 +16,6 @@ import {
   FOOD_SUPPLEMENT_MAX,
   getFoodRecordsForDate,
   getFoodSupplementCounts,
-  updateFoodRecord,
   type FoodSupplementField,
 } from "@/lib/food";
 import { foodDaySummary, formatFoodDate, sortFoodRecords } from "@/lib/food-rules";
@@ -94,13 +93,6 @@ export default function FoodPage() {
     }
   }
 
-  async function toggleStatus(record: FoodRecord, isUnplanned: boolean) {
-    if (record.id == null || record.isUnplanned === isUnplanned) return;
-    const updated = await updateFoodRecord(record.id, record.content, isUnplanned);
-    setRecords((current) => sortFoodRecords(current.map((item) => item.id === updated.id ? updated : item)));
-    showFeedback(isUnplanned ? "已标记为计划外饮食" : "已标记为正常饮食");
-  }
-
   async function addSupplement(field: FoodSupplementField) {
     if (supplementCounts[field] >= FOOD_SUPPLEMENT_MAX[field]) return;
     const marker = await addFoodSupplementRecord(today, field);
@@ -124,7 +116,7 @@ export default function FoodPage() {
       <PageHeader
         title={`今天 · ${formatFoodDate(today)}`}
         desc={summary.total > 0
-          ? `${summary.total} 次记录 · ${summary.unplanned} 次计划外`
+          ? `${summary.total} 次记录`
           : "随手记下什么时候吃了什么，不做评价"}
       />
 
@@ -177,7 +169,7 @@ export default function FoodPage() {
             <p className="mt-1 text-xs text-ink-faint">吃完随手记一句就好</p>
           </div>
         ) : (
-          <FoodRecordList records={records} onEdit={openEdit} onDelete={remove} onToggleStatus={toggleStatus} />
+          <FoodRecordList records={records} onEdit={openEdit} onDelete={remove} />
         )}
       </section>
 
