@@ -33,4 +33,9 @@
 .study-editor-actions select,.study-editor-actions input{width:100%;min-width:0;padding:6px;border:1px solid #c7bdae;background:#fffdf8}
 .study-editor-actions .study-background-picker{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
 .study-editor-actions .study-background-picker button{height:55px;min-width:0}
+@media(min-width:1200px){
+  body:has(.study-editor-layout) main>div{max-width:none;padding-left:clamp(24px,2vw,44px);padding-right:clamp(24px,2vw,44px)}
+  .study:has(.study-editor-layout){max-width:none}
+  .study-editor-layout{grid-template-columns:clamp(200px,14vw,260px) minmax(0,1fr) clamp(180px,12vw,220px);gap:clamp(18px,1.5vw,30px)}
+}
 @media(max-width:950px){.study-editor-layout{grid-template-columns:minmax(0,1fr)}.study-outline,.study-editor-actions{position:static}.study-outline{max-height:190px;overflow:auto}.study-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.study-editor-actions .study-background-picker{grid-column:1/-1;grid-template-columns:repeat(6,minmax(0,1fr))}.study-editor-main .study-page{padding:24px;min-height:520px}}
