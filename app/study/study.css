@@ -7,10 +7,22 @@
 .study-writing-area{position:relative;clear:both;width:100%;font-family:inherit}
 .study-page .study-writing-area textarea{position:relative;z-index:1;font-size:inherit;max-width:100%;margin:0}
 .study-writing-overlay{position:absolute;inset:0;z-index:0;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.95;font-family:inherit;font-size:inherit;letter-spacing:inherit;text-align:inherit}
-.study-writing-faded{opacity:.16}
+.study-writing-faded{color:transparent;text-shadow:0 0 6px #77706c;user-select:none}
 .study-page .study-writing-area-focus textarea{color:transparent!important;-webkit-text-fill-color:transparent;columns:1;text-align:inherit}
 .study-page .study-writing-area-focus textarea::selection{background:#7895ac55}
 .study-page.study-terminal .study-writing-overlay{letter-spacing:.04em}
 .study-page.study-letter .study-writing-overlay{letter-spacing:.02em}
 .study-page.study-garden .study-writing-overlay{line-height:2.1}
 .study-page.study-poster .study-writing-overlay{text-align:center}
+
+.study-paper-page{background-size:100% auto;background-repeat:repeat-y;border:1px solid #c9c2b6;box-shadow:0 6px 20px #34302a14}
+.study-paper-page>input{margin:16px 0 28px}
+.study-paper-page input::placeholder,.study-paper-page textarea::placeholder{color:currentColor;opacity:.55}
+.study-paper-page textarea{text-align:left;letter-spacing:normal;line-height:1.95;columns:1}
+.study-paper-cover{background-size:cover;background-position:center;border-color:#a99b88}
+.study-paper-cover .study-cover-copy{justify-content:space-between;padding:18px 11px 14px}
+.study-paper-cover .study-cover-copy strong{font-size:19px;line-height:1.4}
+.study-paper-card{background-size:cover;background-position:center}
+.study-background-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:9px;margin:0 0 18px;max-width:760px}
+.study-background-picker button{height:105px;border:2px solid #d1c7b9;border-radius:4px;background-size:cover;background-position:center}
+.study-background-picker button[aria-pressed="true"]{border-color:#315273;box-shadow:0 0 0 2px #31527355}

@@ -17,6 +17,7 @@ export interface StudyDocument {
   fileBase64?: string;
   location?: string;
   scene?: string;
+  backgroundId?: string;
   font?: string;
   writerSize?: number;
   readerSize?: number;

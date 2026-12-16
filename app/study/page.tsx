@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { deleteStudyDocuments, newStudyDocument, saveStudyDocument, studyDocuments, type StudyDocument, type StudyKind } from "@/lib/study/store";
 import { nextTheme, STUDY_FONTS, STUDY_THEMES } from "@/lib/study/themes";
-import { StudyArt, STUDY_SCENES, type StudyScene } from "@/components/study/study-art";
+import { DEFAULT_STUDY_BACKGROUND, STUDY_BACKGROUNDS, studyBackground } from "@/lib/study/backgrounds";
 import { WritingArea, type WritingMode } from "@/components/study/writing-area";
 import { Trash2 } from "lucide-react";
 import "lxgw-wenkai-webfont/lxgwwenkai-regular.css";
@@ -22,6 +22,7 @@ export default function StudyPage() {
   const [home, setHome] = useState(true);
   const [looseFragments, setLooseFragments] = useState(false);
   const [writingMode, setWritingMode] = useState<WritingMode>("revise");
+  const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
   const activeRef = useRef<StudyDocument | null>(null);
@@ -47,6 +48,7 @@ export default function StudyPage() {
     const parent = documents.find(row => row.id === parentId);
     const document = newStudyDocument(kind, parent?.theme ?? nextTheme(documents.map(row => row.theme)), parentId);
     document.scene = parent?.scene || STUDY_THEMES[document.theme].scene;
+    document.backgroundId = parent?.backgroundId || DEFAULT_STUDY_BACKGROUND;
     persist(document); setActive(document); setHome(false);
   }
   function permanentlyDelete() {
@@ -68,12 +70,15 @@ export default function StudyPage() {
     const link = document.createElement("a"); link.href = url; link.download = `${active.title || "未命名"}.${markdown ? "md" : "txt"}`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   const theme = STUDY_THEMES[active?.theme ?? 0] || STUDY_THEMES[0];
+  const parentDocument = documents.find(row => row.id === active?.parentId);
+  const paper = studyBackground(active?.backgroundId || parentDocument?.backgroundId);
+  const pageStyle = { backgroundImage: `url(${paper.url})`, backgroundColor: "#f7f3e9", color: paper.ink, fontFamily: active?.font || theme.font };
   const fontSize = active?.writerSize ?? 20;
   const parentId = active?.kind === "chapter" ? active.parentId : active?.id;
   const chapters = documents.filter(row => row.parentId === parentId && !row.deleted).sort((a,b) => a.order-b.order);
   const shelfRows = (kind: StudyKind) => documents.filter(row => row.kind === kind && !row.deleted && !row.parentId).sort((a,b) => b.updatedAt-a.updatedAt);
   const looseRows = shelfRows("fragment");
-  const shelfBook = (row: StudyDocument) => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; const count = documents.filter(item => item.parentId === row.id && !item.deleted).length; return <button key={row.id} className={`study-cover study-cover-${t.layout}`} style={{ background: t.paper, color: t.ink, borderColor: t.accent, fontFamily: row.font || t.font }} onClick={() => { setActive(row); setHome(false); setTrash(false); setLooseFragments(false); }}><StudyArt scene={(row.scene || t.scene) as StudyScene} /><span className="study-cover-copy"><small>{row.kind === "fragmentBook" ? "随笔集" : "我的作品"}</small><strong>{row.title || "无题"}</strong><em>{count} {row.kind === "fragmentBook" ? "篇" : "章"}</em></span></button>; };
+  const shelfBook = (row: StudyDocument) => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; const bg = studyBackground(row.backgroundId); const count = documents.filter(item => item.parentId === row.id && !item.deleted).length; return <button key={row.id} className="study-cover study-paper-cover" style={{ backgroundImage: `url(${bg.url})`, color: bg.ink, fontFamily: row.font || t.font }} onClick={() => { setActive(row); setHome(false); setTrash(false); setLooseFragments(false); }}><span className="study-cover-copy"><small>{row.kind === "fragmentBook" ? "随笔集" : "我的作品"}</small><strong>{row.title || "无题"}</strong><em>{count} {row.kind === "fragmentBook" ? "篇" : "章"}</em></span></button>; };
   const goBack = () => { const parent = documents.find(row => row.id === active?.parentId); if (parent && !trash) setActive(parent); else if (active?.kind === "fragment" && !active.parentId && looseFragments) setActive(null); else { setActive(null); setLooseFragments(false); setHome(true); } setImmersive(false); };
   const backLabel = active?.parentId ? (active.kind === "fragment" ? "返回随笔集" : "返回作品目录") : active?.kind === "fragment" && looseFragments ? "返回未归档随笔" : "返回书架";
   const isVolume = active?.kind === "manuscript" || active?.kind === "fragmentBook";
@@ -82,26 +87,27 @@ export default function StudyPage() {
     <div className="study-tools"><span role="status">{status}</span>{(active || trash || !home) && <button onClick={() => { if (trash) { setTrash(false); setActive(null); setHome(true); } else goBack(); }}>{backLabel}</button>}{active && <button onClick={() => setImmersive(!immersive)}>{immersive ? "退出沉浸" : "沉浸"}</button>}</div>
     {home && !active && !trash ? <div className="study-bookshelf">
       <div className="study-shelf"><div className="study-shelf-head"><h2>我的作品</h2><button className="study-shelf-action" onClick={() => create("manuscript")}>＋ 新建文章</button></div><div className="study-shelf-books">{shelfRows("manuscript").map(shelfBook)}{!shelfRows("manuscript").length && <p>给下一部作品留个位置。</p>}</div></div>
-      <div className="study-shelf"><div className="study-shelf-head"><h2>随笔集</h2><button className="study-shelf-action" onClick={() => create("fragmentBook")}>＋ 新建随笔集</button></div><div className="study-shelf-books">{shelfRows("fragmentBook").map(shelfBook)}{looseRows.length > 0 && <button className="study-cover study-cover-loose" onClick={() => { setLooseFragments(true); setHome(false); }}><StudyArt scene="window" /><span className="study-cover-copy"><small>旧随笔</small><strong>未归档随笔</strong><em>{looseRows.length} 篇</em></span></button>}{!shelfRows("fragmentBook").length && !looseRows.length && <p>把零散的句子收进一本书里。</p>}</div></div>
+      <div className="study-shelf"><div className="study-shelf-head"><h2>随笔集</h2><button className="study-shelf-action" onClick={() => create("fragmentBook")}>＋ 新建随笔集</button></div><div className="study-shelf-books">{shelfRows("fragmentBook").map(shelfBook)}{looseRows.length > 0 && <button className="study-cover study-paper-cover" style={{ backgroundImage: `url(${studyBackground().url})` }} onClick={() => { setLooseFragments(true); setHome(false); }}><span className="study-cover-copy"><small>旧随笔</small><strong>未归档随笔</strong><em>{looseRows.length} 篇</em></span></button>}{!shelfRows("fragmentBook").length && !looseRows.length && <p>把零散的句子收进一本书里。</p>}</div></div>
       <button className="study-trash-corner" aria-label="打开回收站" title="回收站" onClick={() => { setTrash(true); setHome(false); }}><Trash2 size={19} /><span>回收站</span></button>
     </div> : null}
     {looseFragments && !active && !trash && !home && <section className="study-loose"><h2>未归档随笔</h2><div className="study-volume-list">{looseRows.map((row, index) => <button key={row.id} className="study-volume-item" onClick={() => setActive(row)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{row.title || "无题随笔"}</strong><small>{Array.from(row.text.replace(/\s/g, "")).length} 字</small></button>)}</div></section>}
-    {trash && !active ? <><h2>回收站</h2><div className="study-wall">{documents.filter(row => row.deleted).map(row => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; return <button key={row.id} className="study-card" style={{ background: t.paper, color: t.ink }} onClick={() => setActive(row)}><StudyArt scene={(row.scene || t.scene) as StudyScene} /><h2>{row.title || "无题"}</h2></button>; })}</div></> : null}
+    {trash && !active ? <><h2>回收站</h2><div className="study-wall">{documents.filter(row => row.deleted).map(row => { const bg = studyBackground(row.backgroundId); return <button key={row.id} className="study-card study-paper-card" style={{ backgroundImage: `url(${bg.url})`, color: bg.ink }} onClick={() => setActive(row)}><h2>{row.title || "无题"}</h2></button>; })}</div></> : null}
     {active ? <>
       <div className="study-mode-switch" role="group" aria-label="写作模式">
         <button type="button" aria-pressed={writingMode === "focus"} onClick={() => setWritingMode("focus")}>追光</button>
         <button type="button" aria-pressed={writingMode === "revise"} onClick={() => setWritingMode("revise")}>精修</button>
       </div>
-      {!immersive && <div className="study-tools"><button onClick={() => { const value = nextTheme(documents.map(row => row.theme), active.theme); edit({ theme: value, scene: STUDY_THEMES[value].scene, font: STUDY_THEMES[value].font }); }}>换个设计</button><button onClick={() => edit({ scene: STUDY_SCENES[(STUDY_SCENES.indexOf((active.scene || theme.scene) as StudyScene) + 1) % STUDY_SCENES.length] })}>换张插画</button><label>字体 <select aria-label="写作字体" value={active.font || theme.font} onChange={e => edit({ font: e.target.value })}>{STUDY_FONTS.map(option => <option key={option.name} value={option.css}>{option.name}</option>)}</select></label><label>字号 <input type="number" min="14" max="40" value={fontSize} onChange={e => edit({ writerSize: Math.max(14, Math.min(40, Number(e.target.value))) })} /></label><button onClick={() => exportText(false)}>TXT</button><button onClick={() => exportText(true)}>Markdown</button><button onClick={() => { if (active.deleted || confirm("移入回收站？可以恢复。")) edit({ deleted: !active.deleted }); }}>{active.deleted ? "恢复" : "移入回收站"}</button>{active.deleted && <button onClick={permanentlyDelete}>彻底删除</button>}</div>}
+      {!immersive && <><div className="study-tools"><button onClick={() => setBackgroundPickerOpen(value => !value)} aria-expanded={backgroundPickerOpen}>换个背景</button><label>字体 <select aria-label="写作字体" value={active.font || theme.font} onChange={e => edit({ font: e.target.value })}>{STUDY_FONTS.map(option => <option key={option.name} value={option.css}>{option.name}</option>)}</select></label><label>字号 <input type="number" min="14" max="40" value={fontSize} onChange={e => edit({ writerSize: Math.max(14, Math.min(40, Number(e.target.value))) })} /></label><button onClick={() => exportText(false)}>TXT</button><button onClick={() => exportText(true)}>Markdown</button><button onClick={() => { if (active.deleted || confirm("移入回收站？可以恢复。")) edit({ deleted: !active.deleted }); }}>{active.deleted ? "恢复" : "移入回收站"}</button>{active.deleted && <button onClick={permanentlyDelete}>彻底删除</button>}</div>
+      {backgroundPickerOpen && <div className="study-background-picker" role="group" aria-label="选择写作背景">{STUDY_BACKGROUNDS.map((option, index) => <button key={option.id} type="button" aria-label={`背景 ${index + 1}`} aria-pressed={paper.id === option.id} style={{ backgroundImage: `url(${option.url})` }} onClick={() => { edit({ backgroundId: option.id }); setBackgroundPickerOpen(false); }} />)}</div>}</>}
       {active.kind === "chapter" && <aside className="study-tools">{chapters.map(chapter => <button key={chapter.id} onClick={() => setActive(chapter)}>{chapter.title || "无题"}</button>)}</aside>}
-      {isVolume ? <article className={`study-page study-volume study-${theme.layout}`} style={{ background: theme.paper, color: theme.ink, fontFamily: active.font || theme.font, borderColor: theme.accent }}>
-        <StudyArt scene={(active.scene || theme.scene) as StudyScene} /><small>{active.kind === "manuscript" ? "MANUSCRIPTS" : "FRAGMENTS"}</small><input aria-label={active.kind === "manuscript" ? "作品名称" : "随笔集名称"} placeholder={active.kind === "manuscript" ? "给这部作品起个名字" : "给这本随笔集起个名字"} value={active.title} onChange={e => edit({ title: e.target.value })} />
+      {isVolume ? <article className="study-page study-volume study-paper-page" style={pageStyle}>
+        <small>{active.kind === "manuscript" ? "我的作品" : "随笔集"}</small><input aria-label={active.kind === "manuscript" ? "作品名称" : "随笔集名称"} placeholder={active.kind === "manuscript" ? "给这部作品起个名字" : "给这本随笔集起个名字"} value={active.title} onChange={e => edit({ title: e.target.value })} />
         <div className="study-volume-list"><button className="study-volume-new" onClick={() => create(active.kind === "fragmentBook" ? "fragment" : "chapter", active.id)}>＋ {active.kind === "fragmentBook" ? "新建随笔" : "新建章节"}</button>{chapters.map((chapter, index) => <button key={chapter.id} className="study-volume-item" onClick={() => setActive(chapter)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{chapter.title || (active.kind === "fragmentBook" ? "无题随笔" : "未命名章节")}</strong><small>{Array.from(chapter.text.replace(/\s/g, "")).length} 字</small></button>)}{!chapters.length && <p>还没有{active.kind === "fragmentBook" ? "随笔" : "章节"}，从这里开始写。</p>}</div>
-        {active.text && <WritingArea key={active.id} documentId={active.id} label="作品原有正文" text={active.text} fontSize={fontSize} ink={theme.ink} minHeight={160} mode={writingMode} onChange={text => edit({ text })} />}
-      </article> : <article className={`study-page study-${theme.layout}`} style={{ background: theme.paper, color: theme.ink, fontFamily: active.font || theme.font, borderColor: theme.accent }}>
-        <StudyArt scene={(active.scene || theme.scene) as StudyScene} /><small>{theme.mark}</small><input aria-label="作品标题" placeholder="无题" value={active.title} onChange={e => edit({ title: e.target.value })} />
-        <WritingArea key={active.id} documentId={active.id} label="正文" placeholder="从一句话开始。" text={active.text} fontSize={fontSize} ink={theme.ink} minHeight={400} mode={writingMode} onChange={text => edit({ text })} />
-        <footer>{Array.from(active.text.replace(/\s/g, "")).length} 字 · {theme.name}</footer>
+        {active.text && <WritingArea key={active.id} documentId={active.id} label="作品原有正文" text={active.text} fontSize={fontSize} ink={paper.ink} minHeight={160} mode={writingMode} onChange={text => edit({ text })} />}
+      </article> : <article className="study-page study-paper-page" style={pageStyle}>
+        <input aria-label="作品标题" placeholder="无题" value={active.title} onChange={e => edit({ title: e.target.value })} />
+        <WritingArea key={active.id} documentId={active.id} label="正文" placeholder="从一句话开始。" text={active.text} fontSize={fontSize} ink={paper.ink} minHeight={400} mode={writingMode} onChange={text => edit({ text })} />
+        <footer>{Array.from(active.text.replace(/\s/g, "")).length} 字</footer>
       </article>}
     </> : null}
   </section>;
