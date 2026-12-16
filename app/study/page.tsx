@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteStudyDocuments, newStudyDocument, saveStudyDocument, studyDocuments, type StudyDocument, type StudyKind } from "@/lib/study/store";
 import { nextTheme, STUDY_FONTS, STUDY_THEMES } from "@/lib/study/themes";
 import { StudyArt, STUDY_SCENES, type StudyScene } from "@/components/study/study-art";
+import { WritingArea, type WritingMode } from "@/components/study/writing-area";
 import { Trash2 } from "lucide-react";
 import "lxgw-wenkai-webfont/lxgwwenkai-regular.css";
 import "@fontsource/ma-shan-zheng/400.css";
@@ -20,6 +21,7 @@ export default function StudyPage() {
   const [immersive, setImmersive] = useState(false);
   const [home, setHome] = useState(true);
   const [looseFragments, setLooseFragments] = useState(false);
+  const [writingMode, setWritingMode] = useState<WritingMode>("revise");
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
   const activeRef = useRef<StudyDocument | null>(null);
@@ -86,15 +88,19 @@ export default function StudyPage() {
     {looseFragments && !active && !trash && !home && <section className="study-loose"><h2>未归档随笔</h2><div className="study-volume-list">{looseRows.map((row, index) => <button key={row.id} className="study-volume-item" onClick={() => setActive(row)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{row.title || "无题随笔"}</strong><small>{Array.from(row.text.replace(/\s/g, "")).length} 字</small></button>)}</div></section>}
     {trash && !active ? <><h2>回收站</h2><div className="study-wall">{documents.filter(row => row.deleted).map(row => { const t = STUDY_THEMES[row.theme] || STUDY_THEMES[0]; return <button key={row.id} className="study-card" style={{ background: t.paper, color: t.ink }} onClick={() => setActive(row)}><StudyArt scene={(row.scene || t.scene) as StudyScene} /><h2>{row.title || "无题"}</h2></button>; })}</div></> : null}
     {active ? <>
+      <div className="study-mode-switch" role="group" aria-label="写作模式">
+        <button type="button" aria-pressed={writingMode === "focus"} onClick={() => setWritingMode("focus")}>追光</button>
+        <button type="button" aria-pressed={writingMode === "revise"} onClick={() => setWritingMode("revise")}>精修</button>
+      </div>
       {!immersive && <div className="study-tools"><button onClick={() => { const value = nextTheme(documents.map(row => row.theme), active.theme); edit({ theme: value, scene: STUDY_THEMES[value].scene, font: STUDY_THEMES[value].font }); }}>换个设计</button><button onClick={() => edit({ scene: STUDY_SCENES[(STUDY_SCENES.indexOf((active.scene || theme.scene) as StudyScene) + 1) % STUDY_SCENES.length] })}>换张插画</button><label>字体 <select aria-label="写作字体" value={active.font || theme.font} onChange={e => edit({ font: e.target.value })}>{STUDY_FONTS.map(option => <option key={option.name} value={option.css}>{option.name}</option>)}</select></label><label>字号 <input type="number" min="14" max="40" value={fontSize} onChange={e => edit({ writerSize: Math.max(14, Math.min(40, Number(e.target.value))) })} /></label><button onClick={() => exportText(false)}>TXT</button><button onClick={() => exportText(true)}>Markdown</button><button onClick={() => { if (active.deleted || confirm("移入回收站？可以恢复。")) edit({ deleted: !active.deleted }); }}>{active.deleted ? "恢复" : "移入回收站"}</button>{active.deleted && <button onClick={permanentlyDelete}>彻底删除</button>}</div>}
       {active.kind === "chapter" && <aside className="study-tools">{chapters.map(chapter => <button key={chapter.id} onClick={() => setActive(chapter)}>{chapter.title || "无题"}</button>)}</aside>}
       {isVolume ? <article className={`study-page study-volume study-${theme.layout}`} style={{ background: theme.paper, color: theme.ink, fontFamily: active.font || theme.font, borderColor: theme.accent }}>
         <StudyArt scene={(active.scene || theme.scene) as StudyScene} /><small>{active.kind === "manuscript" ? "MANUSCRIPTS" : "FRAGMENTS"}</small><input aria-label={active.kind === "manuscript" ? "作品名称" : "随笔集名称"} placeholder={active.kind === "manuscript" ? "给这部作品起个名字" : "给这本随笔集起个名字"} value={active.title} onChange={e => edit({ title: e.target.value })} />
         <div className="study-volume-list"><button className="study-volume-new" onClick={() => create(active.kind === "fragmentBook" ? "fragment" : "chapter", active.id)}>＋ {active.kind === "fragmentBook" ? "新建随笔" : "新建章节"}</button>{chapters.map((chapter, index) => <button key={chapter.id} className="study-volume-item" onClick={() => setActive(chapter)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{chapter.title || (active.kind === "fragmentBook" ? "无题随笔" : "未命名章节")}</strong><small>{Array.from(chapter.text.replace(/\s/g, "")).length} 字</small></button>)}{!chapters.length && <p>还没有{active.kind === "fragmentBook" ? "随笔" : "章节"}，从这里开始写。</p>}</div>
-        {active.text && <textarea aria-label="作品原有正文" value={active.text} style={{ fontSize, height: "auto" }} ref={node => { if (node) { node.style.height = "auto"; node.style.height = `${Math.max(160, node.scrollHeight)}px`; } }} onChange={e => edit({ text: e.target.value })} />}
+        {active.text && <WritingArea key={active.id} documentId={active.id} label="作品原有正文" text={active.text} fontSize={fontSize} ink={theme.ink} minHeight={160} mode={writingMode} onChange={text => edit({ text })} />}
       </article> : <article className={`study-page study-${theme.layout}`} style={{ background: theme.paper, color: theme.ink, fontFamily: active.font || theme.font, borderColor: theme.accent }}>
         <StudyArt scene={(active.scene || theme.scene) as StudyScene} /><small>{theme.mark}</small><input aria-label="作品标题" placeholder="无题" value={active.title} onChange={e => edit({ title: e.target.value })} />
-        <textarea aria-label="正文" placeholder="从一句话开始。" value={active.text} style={{ fontSize, height: "auto" }} ref={node => { if (node) { node.style.height = "auto"; node.style.height = `${Math.max(400, node.scrollHeight)}px`; } }} onChange={e => edit({ text: e.target.value })} />
+        <WritingArea key={active.id} documentId={active.id} label="正文" placeholder="从一句话开始。" text={active.text} fontSize={fontSize} ink={theme.ink} minHeight={400} mode={writingMode} onChange={text => edit({ text })} />
         <footer>{Array.from(active.text.replace(/\s/g, "")).length} 字 · {theme.name}</footer>
       </article>}
     </> : null}
