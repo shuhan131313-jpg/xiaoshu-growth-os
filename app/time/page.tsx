@@ -35,6 +35,7 @@ export default function TimePage() {
   const [kind, setKind] = useState<TimeBlockKind>("other");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [recentMinutes, setRecentMinutes] = useState("");
   const [message, setMessage] = useState("");
 
   async function load() {
@@ -78,24 +79,34 @@ export default function TimePage() {
 
   async function addManualBlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const start = parseTime(startTime);
-    const end = parseTime(endTime);
+    const now = new Date();
+    const isRecent = recentMinutes.trim() !== "";
+    const duration = Number(recentMinutes.trim());
+    if (isRecent && (!/^\d+$/.test(recentMinutes.trim()) || duration < 1 || duration >= 1440)) {
+      setMessage("请输入 1—1439 分钟的时长");
+      return;
+    }
+    const end = isRecent ? now.getHours() * 60 + now.getMinutes() : parseTime(endTime);
+    const start = isRecent && end != null ? end - duration : parseTime(startTime);
     if (start == null || end == null || start === end) {
       setMessage("请输入有效的起止时间");
       return;
     }
+    const recordDate = isRecent ? activityDayKey(now) : date;
     await repos.timeBlocks.add({
-      date,
+      date: recordDate,
       startMinute: start,
       endMinute: end,
       kind,
       label: label.trim() || MANUAL_TIME_BLOCK_KINDS.find((item) => item.value === kind)?.label || "其他",
-      createdAt: Date.now(),
+      createdAt: now.getTime(),
     });
     setLabel("");
     setStartTime("");
     setEndTime("");
-    await load();
+    setRecentMinutes("");
+    if (recordDate === date) await load();
+    else setDate(recordDate);
     setMessage("时间段已记录");
   }
 
@@ -134,9 +145,10 @@ export default function TimePage() {
                 className="h-10 w-[15%] shrink-0 px-2 text-xs"
               />
             </div>
-            <div className="grid grid-cols-[2fr_2fr_1fr] gap-2">
-              <Input type="text" inputMode="numeric" maxLength={5} value={startTime} onChange={(event) => setStartTime(event.target.value)} placeholder="开始 0300" aria-label="开始时间" />
-              <Input type="text" inputMode="numeric" maxLength={5} value={endTime} onChange={(event) => setEndTime(event.target.value)} placeholder="结束 0530" aria-label="结束时间" />
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.75fr)] gap-1.5">
+              <Input type="text" inputMode="numeric" maxLength={5} value={startTime} onChange={(event) => setStartTime(event.target.value)} placeholder="开始" aria-label="开始时间" className="h-11 min-w-0 px-2 text-xs" />
+              <Input type="text" inputMode="numeric" maxLength={5} value={endTime} onChange={(event) => setEndTime(event.target.value)} placeholder="结束" aria-label="结束时间" className="h-11 min-w-0 px-2 text-xs" />
+              <Input type="text" inputMode="numeric" value={recentMinutes} onChange={(event) => setRecentMinutes(event.target.value)} placeholder="60" aria-label="截至现在的时长，分钟" className="h-11 min-w-0 px-2 text-center text-xs" />
               <Button variant="accent" className="h-11 min-w-0 px-1 text-xs" type="submit">记录</Button>
             </div>
           </form>
