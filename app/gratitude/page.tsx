@@ -77,6 +77,8 @@ export default function GratitudePage() {
       <div>
         <FoldList
           items={history}
+          startCollapsed
+          startCollapsedShowAll
           title={
             <p className="mb-3 px-1 text-sm font-medium text-primary">
               历史日记（{history.length}）
