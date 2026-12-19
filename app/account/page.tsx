@@ -30,6 +30,29 @@ import { normalizeAccountEdit, sumAccountRecords } from "@/lib/account-rules";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 const BASELINE = 30000; // 基准额度参考值
+const EXPENSE_CATEGORIES = ["生活", "买菜", "娱乐", "聚餐", "话费", "其他"] as const;
+const INCOME_CATEGORIES = ["补助", "红包", "其他"] as const;
+const CATEGORY_COLORS: Record<string, { background: string; color: string }> = {
+  生活: { background: "#E7EEF8", color: "#385C85" },
+  买菜: { background: "#E4F1DE", color: "#457343" },
+  娱乐: { background: "#F1E5F6", color: "#79518A" },
+  聚餐: { background: "#FBE8DB", color: "#A65E38" },
+  话费: { background: "#DFEFF1", color: "#397A83" },
+  补助: { background: "#E9ECFA", color: "#5865A0" },
+  红包: { background: "#FBE3E6", color: "#A84E64" },
+  其他: { background: "#EFEAE2", color: "#716354" },
+  未分类: { background: "#ECECEC", color: "#777777" },
+};
+
+function categoryOf(record: AccountRecord): string {
+  const options = record.type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  return record.category && (options as readonly string[]).includes(record.category) ? record.category : "未分类";
+}
+
+function CategoryTag({ record }: { record: AccountRecord }) {
+  const category = categoryOf(record);
+  return <span className="mr-1.5 inline-block rounded px-1.5 py-0.5 align-middle text-[10px] font-medium" style={CATEGORY_COLORS[category]}>{category}</span>;
+}
 
 /** 取记录所属自然月（YYYY-MM），异常数据返回空串 */
 function monthOf(r: AccountRecord): string {
@@ -93,8 +116,10 @@ export default function AccountPage() {
 
   // 支出框
   const [expenseText, setExpenseText] = useState("");
+  const [expenseCategory, setExpenseCategory] = useState<string>("生活");
   // 收入框
   const [incomeText, setIncomeText] = useState("");
+  const [incomeCategory, setIncomeCategory] = useState<string>("补助");
   const [addingType, setAddingType] = useState<"expense" | "income" | null>(null);
   const [entryMessage, setEntryMessage] = useState<{ type: "expense" | "income"; text: string } | null>(null);
   const addingRef = useRef(false);
@@ -105,6 +130,8 @@ export default function AccountPage() {
   const [viewMonth, setViewMonth] = useState(curMonth);
   // 底部汇总的游标月份：展示「游标月 + 它的上个月」，可用箭头翻更早月份
   const [cursorMonth, setCursorMonth] = useState(curMonth);
+  const [summaryDetailMonth, setSummaryDetailMonth] = useState<string | null>(null);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   // 日历标记
   const [dayMap, setDayMap] = useState<
@@ -182,6 +209,10 @@ export default function AccountPage() {
     () => sumAccountRecords(allRecords.filter((r) => monthOf(r) === cursorPrev)),
     [allRecords, cursorPrev]
   );
+  const summaryRecords = useMemo(
+    () => allRecords.filter((r) => monthOf(r) === summaryDetailMonth && !r.isSpecial),
+    [allRecords, summaryDetailMonth]
+  );
 
   // 最早有记账记录的月份，用于限制向前翻页的边界
   const oldestMonth = useMemo(
@@ -214,6 +245,7 @@ export default function AccountPage() {
         type,
         amount,
         note: text.trim() || undefined,
+        category: type === "expense" ? expenseCategory : incomeCategory,
         createdAt: Date.now(),
       });
       if (type === "expense") setExpenseText("");
@@ -319,7 +351,11 @@ export default function AccountPage() {
       <button
         key={m}
         type="button"
-        onClick={() => setViewMonth(m)}
+        onClick={() => {
+          setViewMonth(m);
+          setSummaryDetailMonth(m);
+          setExpandedCategory(null);
+        }}
         aria-pressed={active}
         className={`mt-2 w-full rounded-xl px-3 py-3 text-left transition duration-200 ${
           active
@@ -329,9 +365,7 @@ export default function AccountPage() {
       >
         <p className="flex items-center justify-between text-xs font-medium text-ink-soft">
           <span>{label}</span>
-          {active && (
-            <span className="text-[11px] font-normal text-primary">正在查看</span>
-          )}
+          {summaryDetailMonth === m && <span className="text-[11px] font-normal text-primary">分类明细已展开</span>}
         </p>
         <div className="mt-2 grid grid-cols-3 gap-2 text-center">
           <div>
@@ -391,6 +425,9 @@ export default function AccountPage() {
             支出
           </div>
           <div className="flex items-center gap-2">
+            <select aria-label="支出分类" value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)} className="h-11 w-[78px] shrink-0 rounded-xl border border-line bg-white px-1.5 text-sm text-ink sm:w-24">
+              {EXPENSE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
             <Input
               value={expenseText}
               onChange={(e) => {
@@ -435,6 +472,7 @@ export default function AccountPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">
+                        <CategoryTag record={r} />
                         支出 {r.amount} 元
                         {r.isSpecial && <span className="ml-2 rounded-md bg-[#F4E8D8] px-1.5 py-0.5 text-[10px] font-normal text-[#9A7047]">专项</span>}
                         {r.note && (
@@ -480,6 +518,9 @@ export default function AccountPage() {
             收入
           </div>
           <div className="flex items-center gap-2">
+            <select aria-label="收入分类" value={incomeCategory} onChange={(e) => setIncomeCategory(e.target.value)} className="h-11 w-[78px] shrink-0 rounded-xl border border-line bg-white px-1.5 text-sm text-ink sm:w-24">
+              {INCOME_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
             <Input
               value={incomeText}
               onChange={(e) => {
@@ -524,6 +565,7 @@ export default function AccountPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">
+                        <CategoryTag record={r} />
                         收入 {r.amount} 元
                         {r.isSpecial && <span className="ml-2 rounded-md bg-[#F4E8D8] px-1.5 py-0.5 text-[10px] font-normal text-[#9A7047]">专项</span>}
                         {r.note && (
@@ -670,6 +712,32 @@ export default function AccountPage() {
             cursorPrev === prevMonth ? `上个月 · ${cursorPrev}` : cursorPrev,
             cursorPrevTotals
           )}
+          {summaryDetailMonth && (
+            <div className="mt-4 space-y-4 border-t border-line pt-4">
+              <p className="text-sm font-medium text-ink">{summaryDetailMonth} 分类收支</p>
+              {(["expense", "income"] as const).map((type) => {
+                const rows = summaryRecords.filter((r) => r.type === type);
+                const categories = type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+                const names = [...categories, "未分类"].filter((name) => rows.some((r) => categoryOf(r) === name));
+                return <section key={type} className="space-y-1.5" aria-label={type === "expense" ? "分类支出" : "分类收入"}>
+                  <h3 className="text-xs font-medium text-ink-soft">{type === "expense" ? "支出" : "收入"} · {Math.round(rows.reduce((sum, r) => sum + r.amount, 0) * 100) / 100} 元</h3>
+                  {names.length === 0 && <p className="text-xs text-ink-faint">暂无记录</p>}
+                  {names.map((name) => {
+                    const categoryRows = rows.filter((r) => categoryOf(r) === name);
+                    const key = `${type}:${name}`;
+                    const open = expandedCategory === key;
+                    return <div key={key} className="rounded-lg border border-line bg-card/70">
+                      <button type="button" aria-expanded={open} onClick={() => setExpandedCategory(open ? null : key)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-ink">
+                        <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLORS[name].color }} />{name} <span className="text-xs text-ink-faint">{categoryRows.length} 笔</span></span>
+                        <span className="tabular">{Math.round(categoryRows.reduce((sum, r) => sum + r.amount, 0) * 100) / 100} 元 <span className="text-ink-faint">{open ? "−" : "+"}</span></span>
+                      </button>
+                      {open && <ul className="border-t border-line px-3 py-1">{categoryRows.map((r) => <li key={r.id} className="flex justify-between gap-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 truncate">{r.date} · {r.note || (type === "expense" ? "支出" : "收入")}</span><span className="shrink-0 tabular">{r.amount} 元</span></li>)}</ul>}
+                    </div>;
+                  })}
+                </section>;
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -703,6 +771,7 @@ export default function AccountPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm text-ink">
+                          <CategoryTag record={r} />
                           <span className={r.type === "income" ? "text-[#C2554F]" : "text-[#5E8C6A]"}>
                             {r.type === "income" ? "收入" : "支出"} {r.amount} 元
                           </span>
