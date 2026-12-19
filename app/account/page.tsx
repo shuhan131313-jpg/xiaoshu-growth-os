@@ -145,6 +145,7 @@ export default function AccountPage() {
   // 编辑原记录：只更新允许字段并保留原 id / createdAt。
   const [editingRecord, setEditingRecord] = useState<AccountRecord | null>(null);
   const [editType, setEditType] = useState<"expense" | "income">("expense");
+  const [editCategory, setEditCategory] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editDate, setEditDate] = useState("");
@@ -272,6 +273,7 @@ export default function AccountPage() {
   function openEdit(record: AccountRecord) {
     setEditingRecord(record);
     setEditType(record.type);
+    setEditCategory(categoryOf(record) === "未分类" ? "" : categoryOf(record));
     setEditAmount(String(record.amount));
     setEditNote(record.note ?? "");
     setEditDate(record.date);
@@ -290,7 +292,7 @@ export default function AccountPage() {
     editSavingRef.current = true;
     setEditSaving(true);
     try {
-      await repos.account.update(editingRecord.id, changes);
+      await repos.account.update(editingRecord.id, { ...changes, category: editCategory || undefined });
       setEditingRecord(null);
       await Promise.all([reload(), reloadRecords()]);
       if (detailDate) {
@@ -833,7 +835,10 @@ export default function AccountPage() {
                   <button
                     key={type}
                     type="button"
-                    onClick={() => setEditType(type)}
+                    onClick={() => {
+                      setEditType(type);
+                      setEditCategory("");
+                    }}
                     aria-pressed={selected}
                     className={`h-10 rounded-xl border text-sm transition ${
                       selected
@@ -846,6 +851,20 @@ export default function AccountPage() {
                 );
               })}
             </div>
+          </div>
+          <div>
+            <Label htmlFor="account-edit-category">分类</Label>
+            <select
+              id="account-edit-category"
+              value={editCategory}
+              onChange={(event) => setEditCategory(event.target.value)}
+              className="h-11 w-full rounded-xl border border-line bg-background px-3 text-sm text-ink"
+            >
+              <option value="">未分类</option>
+              {(editType === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
           </div>
           <div>
             <Label>金额</Label>
