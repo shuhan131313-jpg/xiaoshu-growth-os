@@ -20,7 +20,7 @@ import {
   filterRecordsByLocalDayRange,
   type WeightTimeRange,
 } from "@/lib/weight-range";
-import { getWeightGoalSettings, saveWeightGoalSettings } from "@/lib/weight-goal";
+import { fixedStageDates, getWeightGoalSettings, saveWeightGoalSettings } from "@/lib/weight-goal";
 import { inferredTimeRange } from "@/lib/time-blocks";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
@@ -127,6 +127,8 @@ export default function ExercisePage() {
   const [weightInput, setWeightInput] = useState("");
   const [weights, setWeights] = useState<WeightRecord[]>([]); // 最新在前
   const [goalTargetDate, setGoalTargetDate] = useState("");
+  const [goal105Date, setGoal105Date] = useState("");
+  const [goal100Date, setGoal100Date] = useState("");
   const [weightRange, setWeightRange] = useState<WeightTimeRange>(7);
   const chartWeights = useMemo(
     () => filterRecordsByLocalDayRange(weights, weightRange, today),
@@ -245,6 +247,9 @@ export default function ExercisePage() {
     const wSorted = wAll.sort((a, b) => b.date.localeCompare(a.date));
     setWeights(wSorted);
     setGoalTargetDate(goalSettings.targetDate);
+    const [stage105, stage100] = fixedStageDates(goalSettings);
+    setGoal105Date(stage105);
+    setGoal100Date(stage100);
     const todayW = wSorted.find((w) => w.date === todayKey());
     if (todayW) {
       setWeightInput(String(todayW.value));
@@ -257,12 +262,12 @@ export default function ExercisePage() {
     setBowelDoneToday(!!todayB);
   }
 
-  async function updateGoalTargetDate(value: string) {
+  async function updateGoalDate(stage: 105 | 100 | 95, value: string) {
     if (!value) return;
     const settings = await getWeightGoalSettings(todayKey());
     if (value < settings.startDate) return;
-    await saveWeightGoalSettings({ ...settings, targetDate: value });
-    setGoalTargetDate(value);
+    const patch = stage === 105 ? { stage105Date: value } : stage === 100 ? { stage100Date: value } : { targetDate: value };
+    await saveWeightGoalSettings({ ...settings, ...patch });
     window.dispatchEvent(new Event("weight-goal-updated"));
   }
 
@@ -802,17 +807,27 @@ export default function ExercisePage() {
             <div className="mt-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-primary">体重趋势（斤）</p>
-                <Input
-                  type="date"
-                  value={goalTargetDate}
-                  min={todayKey()}
-                  onChange={(event) => {
-                    setGoalTargetDate(event.target.value);
-                    void updateGoalTargetDate(event.target.value);
-                  }}
-                  className="h-8 w-auto min-w-[142px] px-2 text-xs"
-                  aria-label="体重最终目标日期"
-                />
+              </div>
+              <div className="mb-3 grid gap-2 sm:grid-cols-3">
+                {([
+                  { stage: 105, value: goal105Date, setValue: setGoal105Date },
+                  { stage: 100, value: goal100Date, setValue: setGoal100Date },
+                  { stage: 95, value: goalTargetDate, setValue: setGoalTargetDate },
+                ] as const).map(({ stage, value, setValue }) => (
+                  <label key={stage} className="flex items-center gap-2 text-xs text-ink-soft sm:flex-col sm:items-start">
+                    <span className="w-12 shrink-0 sm:w-auto">{stage} 斤</span>
+                    <Input
+                      type="date"
+                      value={value}
+                      onChange={(event) => {
+                        setValue(event.target.value);
+                        void updateGoalDate(stage, event.target.value);
+                      }}
+                      className="h-9 min-w-0 flex-1 px-2 text-xs sm:w-full"
+                      aria-label={`${stage}斤预计达成日期`}
+                    />
+                  </label>
+                ))}
               </div>
               <div className="flex items-start gap-1">
                 <div

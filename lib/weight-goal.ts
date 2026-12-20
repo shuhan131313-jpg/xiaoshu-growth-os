@@ -9,6 +9,8 @@ export const WEIGHT_GOAL_STAGE_JIN = [105, 100, 95] as const;
 export interface WeightGoalSettings {
   startDate: string;
   targetDate: string;
+  stage105Date?: string;
+  stage100Date?: string;
   startWeightJin?: number;
 }
 
@@ -28,7 +30,12 @@ export async function getWeightGoalSettings(today = todayKey()): Promise<WeightG
   const row = rows.find((item) => item.key === WEIGHT_GOAL_SETTINGS_KEY);
   const value = row?.value as Partial<WeightGoalSettings> | undefined;
   if (isDateKey(value?.startDate) && isDateKey(value?.targetDate) && value.targetDate >= value.startDate) {
-    return { startDate: value.startDate, targetDate: value.targetDate };
+    return {
+      startDate: value.startDate,
+      targetDate: value.targetDate,
+      stage105Date: isDateKey(value.stage105Date) ? value.stage105Date : undefined,
+      stage100Date: isDateKey(value.stage100Date) ? value.stage100Date : undefined,
+    };
   }
   const settings: WeightGoalSettings = { startDate: today, targetDate: addDays(today, 90) };
   if (row?.id != null) await repos.settings.update(row.id, { value: settings });
@@ -82,13 +89,13 @@ export function stageDates(settings: WeightGoalSettings): string[] {
   return [1, 2].map((part) => addDays(settings.startDate, Math.round((totalDays * part) / 3))).concat(settings.targetDate);
 }
 
-/** 当前体重计划的固定阶段节点：105 斤为 12 月 31 日，100 斤为次年 2 月 5 日。 */
+/** 旧设置继续使用原阶段日期；用户选择新日期后覆盖对应阶段。 */
 export function fixedStageDates(settings: WeightGoalSettings): string[] {
   const [targetYear, targetMonth] = settings.targetDate.split("-").map(Number);
   const firstYear = targetMonth <= 2 ? targetYear - 1 : targetYear;
   return [
-    `${firstYear}-12-31`,
-    `${targetYear}-02-05`,
+    settings.stage105Date ?? `${firstYear}-12-31`,
+    settings.stage100Date ?? `${targetYear}-02-05`,
     settings.targetDate,
   ];
 }
