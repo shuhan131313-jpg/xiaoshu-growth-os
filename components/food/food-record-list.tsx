@@ -3,6 +3,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 import type { FoodRecord } from "@/lib/db/db";
 import { formatFoodTime } from "@/lib/food-rules";
+import { foodSupplementFieldForContent } from "@/lib/food";
+import { FOOD_SUPPLEMENT_COLORS } from "@/lib/food-supplement-colors";
 
 interface FoodRecordListProps {
   records: FoodRecord[];
@@ -20,9 +22,14 @@ export function FoodRecordList({ records, onEdit, onDelete }: FoodRecordListProp
           </time>
           <div className="min-w-0 flex-1">
             <button type="button" onClick={() => onEdit(record)} className="break-words text-left text-sm hover:text-primary">
-              <span className={`inline rounded-lg border px-2 py-1 transition ${record.isUnplanned
+              <span className={`inline rounded-lg border px-2 py-1 transition ${foodSupplementFieldForContent(record.content) ? "" : record.isUnplanned
                 ? "border-[#E8C7C3] bg-[#FBEEEC] text-[#8D514C]"
-                : "border-[#CFE1D3] bg-[#F0F7F1] text-[#4F7659]"}`}>
+                : "border-[#CFE1D3] bg-[#F0F7F1] text-[#4F7659]"}`}
+                style={(() => {
+                  const field = foodSupplementFieldForContent(record.content);
+                  const colors = field ? FOOD_SUPPLEMENT_COLORS[field] : null;
+                  return colors ? { borderColor: colors.border, backgroundColor: colors.base, color: colors.text } : undefined;
+                })()}>
                 {record.content}
               </span>
             </button>

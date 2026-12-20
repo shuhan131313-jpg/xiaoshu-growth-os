@@ -21,6 +21,7 @@ import {
 import { foodDaySummary, formatFoodDate, sortFoodRecords } from "@/lib/food-rules";
 import { todayKey } from "@/lib/utils";
 import type { FoodRecord } from "@/lib/db/db";
+import { FOOD_SUPPLEMENT_COLORS } from "@/lib/food-supplement-colors";
 
 const SUPPLEMENT_BUTTONS: { field: FoodSupplementField; label: string }[] = [
   { field: "vitamin", label: FOOD_SUPPLEMENT_MARKERS.vitamin },
@@ -125,6 +126,7 @@ export default function FoodPage() {
           const count = Math.min(supplementCounts[field], FOOD_SUPPLEMENT_MAX[field]);
           const max = FOOD_SUPPLEMENT_MAX[field];
           const complete = count >= max;
+          const colors = FOOD_SUPPLEMENT_COLORS[field];
           return (
             <button
               key={field}
@@ -133,11 +135,12 @@ export default function FoodPage() {
               disabled={complete}
               aria-label={`${label}，已记录 ${count}/${max} 次`}
               aria-pressed={complete}
-              className={`relative flex h-9 items-center justify-center overflow-hidden rounded-lg border px-1 text-xs transition disabled:cursor-default ${complete ? "border-[#D8D8D2] bg-[#ECECE8] text-[#999991]" : "border-line bg-surface text-ink-soft hover:bg-line/40"}`}
+              className="relative flex h-9 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface px-1 text-xs text-ink-soft transition hover:bg-line/40 disabled:cursor-default disabled:opacity-100"
+              style={{ borderColor: count > 0 ? colors.border : undefined, backgroundColor: count > 0 ? colors.base : undefined, color: count > 0 ? colors.text : undefined }}
             >
-              {max === 1 && complete && <span className="pointer-events-none absolute inset-0 bg-[#E3E3DE]/60" />}
+              {max === 1 && complete && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: colors.fill }} />}
               {max === 3 && <span className="pointer-events-none absolute inset-0 grid grid-cols-3" aria-hidden="true">
-                {Array.from({ length: max }, (_, index) => <span key={index} className={`${index < count ? "bg-[#E3E3DE]/75" : "bg-transparent"} ${index < max - 1 ? "border-r border-[#D9D9D2]/70" : ""}`} />)}
+                {Array.from({ length: max }, (_, index) => <span key={index} style={{ backgroundColor: index < count ? colors.fill : "transparent", borderRight: index < max - 1 ? `1px solid ${colors.border}` : undefined }} />)}
               </span>}
               <span className="relative z-10">{label}</span>
             </button>
