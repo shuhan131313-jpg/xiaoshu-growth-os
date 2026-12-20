@@ -80,12 +80,12 @@ export default function SettingsPage() {
     if (!copyFallback) return;
     try {
       JSON.parse(copyFallback);
-      const result = await downloadBackup(copyFallback);
-      if (result === "saved") flash("文件保存操作已完成");
-      else if (result === "shared") flash("已打开系统分享面板，请选择保存位置");
-      else if (result === "downloaded") flash("已启动下载，请到浏览器下载列表或手机“下载”目录查看");
-      else if (result === "cancelled") flash("已取消保存，请重试或使用复制备用方案");
-      else flash("保存失败，请重试或使用复制备用方案", true);
+      // 不等待剪贴板权限结果，以免手机浏览器丢失点击手势而拦截下载。
+      const copied = copyBackup(copyFallback);
+      const result = await downloadBackup(copyFallback, { direct: true });
+      const copySucceeded = await copied;
+      if (result === "downloaded") flash(copySucceeded ? "已复制内容并启动 JSON 下载，请查看下载列表" : "已启动 JSON 下载；当前浏览器未允许复制，请查看下载列表");
+      else flash("下载未启动，请重试或长按复制备份文本", true);
     } catch {
       flash("备份文本无效，无法保存", true);
     }
@@ -148,7 +148,7 @@ export default function SettingsPage() {
           </Button>
           {copyFallback && (
             <div className="space-y-2">
-              <p className="text-xs text-ink-soft">备用文本不会自动保存，请全选后复制，再保存为以 .json 结尾的文件。</p>
+              <p className="text-xs text-ink-soft">下方是完整备份内容。点“保存为 JSON 文件”会尝试复制文本，并直接启动下载。</p>
               <textarea
                 ref={copyTextRef}
                 readOnly

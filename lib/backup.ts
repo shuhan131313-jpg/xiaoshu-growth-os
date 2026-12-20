@@ -54,11 +54,13 @@ function backupFilename(): string {
 }
 
 /** 在桌面与 Android/PWA 中按能力选择保存、分享或下载方式。 */
-export async function downloadBackup(json: string): Promise<BackupExportResult> {
+export async function downloadBackup(json: string, options: { direct?: boolean } = {}): Promise<BackupExportResult> {
   const blob = new Blob([json], { type: "application/json" });
   const filename = backupFilename();
 
   const isAndroid = /Android/i.test(navigator.userAgent);
+  // 手机浏览器的系统分享可能报告成功却没有保存文件；直接交给浏览器下载。
+  if (options.direct || isAndroid) return triggerBackupDownload(blob, filename);
   const picker = (window as Window & {
     showSaveFilePicker?: (options: unknown) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }> }>;
   }).showSaveFilePicker;
@@ -93,6 +95,10 @@ export async function downloadBackup(json: string): Promise<BackupExportResult> 
     }
   }
 
+  return triggerBackupDownload(blob, filename);
+}
+
+function triggerBackupDownload(blob: Blob, filename: string): BackupExportResult {
   try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -102,7 +108,8 @@ export async function downloadBackup(json: string): Promise<BackupExportResult> 
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // 移动浏览器可能在点击之后才开始读取 blob，不能立即释放。
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     return "downloaded";
   } catch {
     return "failed";
