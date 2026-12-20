@@ -24,6 +24,7 @@ import { getWeightGoalSettings, saveWeightGoalSettings } from "@/lib/weight-goal
 import { inferredTimeRange } from "@/lib/time-blocks";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+const jin = (kg: number) => (kg * 2).toFixed(1);
 
 /**
  * 极简体重折线图：仅 XY 细轴，无网格、无大量刻度。
@@ -44,7 +45,7 @@ function WeightChart({ data }: { data: WeightRecord[] }) {
   const plotH = H - padT - padB;
   const xs = (i: number) =>
     pts.length === 1 ? padL + plotW / 2 : padL + (plotW * i) / (pts.length - 1);
-  const vals = pts.map((p) => p.value);
+  const vals = pts.map((p) => p.value * 2);
   const dataMin = Math.min(...vals);
   const dataMax = Math.max(...vals);
   let lo = dataMin;
@@ -59,7 +60,7 @@ function WeightChart({ data }: { data: WeightRecord[] }) {
   }
   const ys = (v: number) => padT + plotH * (1 - (v - lo) / (hi - lo));
   const d = pts
-    .map((p, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(1)} ${ys(p.value).toFixed(1)}`)
+    .map((p, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(1)} ${ys(p.value * 2).toFixed(1)}`)
     .join(" ");
   const axis = "#C9CED6";
   const label = "#666666";
@@ -70,23 +71,23 @@ function WeightChart({ data }: { data: WeightRecord[] }) {
       className="w-full"
       style={{ height: 168 }}
       role="img"
-      aria-label="体重趋势折线图"
+      aria-label="体重趋势折线图，单位斤"
     >
       {/* 坐标轴（仅细线） */}
       <line x1={padL} y1={padT} x2={padL} y2={padT + plotH} stroke={axis} strokeWidth={1} />
       <line x1={padL} y1={padT + plotH} x2={W - padR} y2={padT + plotH} stroke={axis} strokeWidth={1} />
       {/* Y 轴极值标签（不堆砌刻度） */}
       <text x={padL - 5} y={ys(dataMax) + 3} textAnchor="end" fontSize={9} fill={label}>
-        {Math.round(dataMax * 10) / 10}
+        {dataMax.toFixed(1)}
       </text>
       <text x={padL - 5} y={ys(dataMin) + 3} textAnchor="end" fontSize={9} fill={label}>
-        {Math.round(dataMin * 10) / 10}
+        {dataMin.toFixed(1)}
       </text>
       {/* 折线 */}
       <path d={d} fill="none" stroke={blue} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {/* 描点：当日体重 */}
       {pts.map((p, i) => (
-        <circle key={p.id ?? i} cx={xs(i)} cy={ys(p.value)} r={3} fill={blue} />
+        <circle key={p.id ?? i} cx={xs(i)} cy={ys(p.value * 2)} r={3} fill={blue} />
       ))}
       {/* X 轴：仅展示有记录的日期 */}
       {pts.map((p, i) => (
@@ -440,13 +441,13 @@ export default function ExercisePage() {
         <div>
           <p className="text-[11px] text-ink-faint">最高</p>
           <p className="tabular text-sm font-semibold text-ink">
-            {monthlyWeightMax == null ? "—" : `${monthlyWeightMax.toFixed(1)} kg`}
+            {monthlyWeightMax == null ? "—" : `${jin(monthlyWeightMax)} 斤`}
           </p>
         </div>
         <div>
           <p className="text-[11px] text-ink-faint">最低</p>
           <p className="tabular text-sm font-semibold text-ink">
-            {monthlyWeightMin == null ? "—" : `${monthlyWeightMin.toFixed(1)} kg`}
+            {monthlyWeightMin == null ? "—" : `${jin(monthlyWeightMin)} 斤`}
           </p>
         </div>
         <div>
@@ -522,14 +523,14 @@ export default function ExercisePage() {
                         ? "text-green-600"
                         : "text-ink-soft"
                     }`}
-                    title={weight ? `体重 ${weight.value} kg，${
+                    title={weight ? `体重 ${jin(weight.value)} 斤，${
                       weight.trend === "up" ? "较上次增加"
                       : weight.trend === "down" ? "较上次减少"
                       : weight.trend === "same" ? "与上次相同"
                       : "首次记录"
                     }` : undefined}
                   >
-                    {weight?.value}
+                    {weight ? jin(weight.value) : null}
                   </span>
                 </button>
               );
@@ -557,7 +558,7 @@ export default function ExercisePage() {
                   {r.project} {r.duration} 分钟 · {inferredTimeRange(r.createdAt, r.duration)}
                 </p>
               ))}
-              {detailWeight != null && <p>体重 {detailWeight} kg</p>}
+              {detailWeight != null && <p>体重 {jin(detailWeight)} 斤</p>}
               {detailBowel && <p>已排便</p>}
               {detailExercise.length === 0 &&
                 detailWeight == null &&
@@ -731,7 +732,7 @@ export default function ExercisePage() {
         <Card id="weight-record" className="rounded-xl border border-line bg-[#FDF0F2] p-3">
           <CardContent>
             <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-primary">
-              <Scale className="h-4 w-4" /> 体重
+              <Scale className="h-4 w-4" /> 体重 · 输入公斤
             </div>
             <div className="flex items-center gap-2">
               <Input
@@ -742,7 +743,7 @@ export default function ExercisePage() {
                 onChange={(e) => setWeightInput(e.target.value)}
                 onEnterSubmit={saveWeight}
                 enterKeyHint="done"
-                aria-label="今日体重"
+                aria-label="今日体重（公斤）"
                 placeholder="如 65.5"
                 className="min-w-0 flex-1"
               />
@@ -772,9 +773,9 @@ export default function ExercisePage() {
                     >
                       <div className="flex min-w-0 items-baseline gap-2">
                         <span className="tabular text-sm font-medium text-ink">
-                          {w.value}
+                          {jin(w.value)}
                         </span>
-                        <span className="text-[11px] text-ink-faint">kg</span>
+                        <span className="text-[11px] text-ink-faint">斤</span>
                         <span className="tabular text-[11px] text-ink-faint">
                           {w.date}
                         </span>
@@ -800,7 +801,7 @@ export default function ExercisePage() {
             )}
             <div className="mt-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-primary">体重趋势</p>
+                <p className="text-xs font-medium text-primary">体重趋势（斤）</p>
                 <Input
                   type="date"
                   value={goalTargetDate}
