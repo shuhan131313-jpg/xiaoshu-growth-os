@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Wallet,
   Pencil,
   Trash2,
   X,
@@ -29,7 +28,6 @@ import { todayKey } from "@/lib/utils";
 import { normalizeAccountEdit, sumAccountRecords } from "@/lib/account-rules";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
-const BASELINE = 30000; // 基准额度参考值
 const EXPENSE_CATEGORIES = ["生活", "买菜", "娱乐", "聚餐", "话费", "其他"] as const;
 const INCOME_CATEGORIES = ["补助", "红包", "其他"] as const;
 const CATEGORY_COLORS: Record<string, { background: string; color: string }> = {
@@ -66,39 +64,6 @@ function shiftYearMonth(ym: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-
-/**
- * 顶部结余位置可视化：
- * - 用细线和圆点表达结余在基准额度中的位置。
- * - 位置由结余占基准值的比例决定（夹在 0~100%）。
- * - 不改变记账计算，只调整视觉表达。
- */
-function TreeTrack({ balance }: { balance: number }) {
-  const ratio = Math.max(0, Math.min(1, balance / BASELINE)); // 0~1
-  const leftPct = 4 + ratio * 92; // 留白，避免贴边
-
-  return (
-    <div className="relative h-28">
-      {/* 基准刻度说明 */}
-      <div className="mb-2 flex items-center justify-between text-[11px] text-ink-faint">
-        <span>0</span>
-        <span>结余 = 收入 − 支出 · 基准 {BASELINE}</span>
-        <span>+{BASELINE}</span>
-      </div>
-      {/* 结余轨道 */}
-      <div className="absolute bottom-6 left-0 right-0 h-px bg-primary/30" />
-      {/* 基准中点标记 */}
-      <div className="absolute bottom-6 left-1/2 h-2 w-px -translate-x-1/2 bg-primary/40" />
-      {/* 结余位置 */}
-      <div
-        className="absolute bottom-[19px] transition-all duration-500 ease-out"
-        style={{ left: `${leftPct}%`, transform: "translateX(-50%)" }}
-      >
-        <span className={`block h-4 w-4 rounded-full border-4 border-white shadow-card ${balance >= 0 ? "bg-primary" : "bg-ink-faint"}`} />
-      </div>
-    </div>
-  );
-}
 
 export default function AccountPage() {
   const today = useMemo(() => new Date(), []);
@@ -398,14 +363,7 @@ export default function AccountPage() {
     <div className="space-y-5">
       <PageHeader title="记账" desc="记下每一笔进出，清楚掌握收支变化" />
 
-      {/* 顶部：30000 基准额度进度可视化 */}
-      <Card>
-        <CardContent>
-          <div className="mb-3 flex items-center gap-1.5 text-xs font-medium text-primary">
-            <Wallet className="h-4 w-4" /> 结余进度
-          </div>
-          <TreeTrack balance={totals.balance} />
-          <div className="mt-2 flex items-center justify-between rounded-xl bg-line/30 px-3 py-2">
+      <div className="flex items-center justify-between rounded-xl bg-line/30 px-3 py-2">
             <span className="text-sm text-ink-soft">当前结余</span>
             <span
               className={`tabular text-lg font-semibold ${
@@ -416,9 +374,7 @@ export default function AccountPage() {
               {totals.balance}
               <span className="ml-1 text-xs font-normal text-ink-faint">元</span>
             </span>
-          </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* 支出大框 */}
       <Card className="rounded-xl border border-line bg-[#FFF8E6] p-3">
