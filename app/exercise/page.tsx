@@ -808,14 +808,14 @@ export default function ExercisePage() {
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-primary">体重趋势（斤）</p>
               </div>
-              <div className="mb-3 grid gap-2 sm:grid-cols-3">
+              <div className="mb-3 grid grid-cols-3 gap-1.5">
                 {([
                   { stage: 105, value: goal105Date, setValue: setGoal105Date },
                   { stage: 100, value: goal100Date, setValue: setGoal100Date },
                   { stage: 95, value: goalTargetDate, setValue: setGoalTargetDate },
                 ] as const).map(({ stage, value, setValue }) => (
-                  <label key={stage} className="flex items-center gap-2 text-xs text-ink-soft sm:flex-col sm:items-start">
-                    <span className="w-12 shrink-0 sm:w-auto">{stage} 斤</span>
+                  <label key={stage} className="flex min-w-0 flex-col gap-1 text-[10px] text-ink-faint">
+                    <span>{stage} 斤</span>
                     <Input
                       type="date"
                       value={value}
@@ -823,7 +823,7 @@ export default function ExercisePage() {
                         setValue(event.target.value);
                         void updateGoalDate(stage, event.target.value);
                       }}
-                      className="h-9 min-w-0 flex-1 px-2 text-xs sm:w-full"
+                      className="h-8 min-w-0 w-full rounded-lg px-1 text-[10px]"
                       aria-label={`${stage}斤预计达成日期`}
                     />
                   </label>
