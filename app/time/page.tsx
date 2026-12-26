@@ -25,12 +25,15 @@ import {
   type DisplayTimeBlock,
 } from "@/lib/time-blocks";
 import type { TimeBlockKind } from "@/lib/db/db";
+import { summarizeMonthlySleep } from "@/lib/sleep-summary";
+import { todayKey } from "@/lib/utils";
 
 export default function TimePage() {
   const today = activityDayKey();
   const [date, setDate] = useState(today);
   const [nowMinute, setNowMinute] = useState(() => currentMinute());
   const [blocks, setBlocks] = useState<DisplayTimeBlock[]>([]);
+  const [sleepStats, setSleepStats] = useState({ earlySleepDays: 0, earlyWakeDays: 0 });
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<TimeBlockKind>("other");
   const [startTime, setStartTime] = useState("");
@@ -39,11 +42,13 @@ export default function TimePage() {
   const [message, setMessage] = useState("");
 
   async function load() {
-    const [researchAll, exerciseAll, manual] = await Promise.all([
+    const [researchAll, exerciseAll, allManual] = await Promise.all([
       repos.research.all(),
       repos.exercise.all(),
-      repos.timeBlocks.whereDate(date),
+      repos.timeBlocks.all(),
     ]);
+    const manual = allManual.filter((record) => record.date === date);
+    setSleepStats(summarizeMonthlySleep(allManual, todayKey().slice(0, 7)));
     const belongsToClockDay = (record: { date: string; createdAt: number }) =>
       Number.isFinite(record.createdAt)
         ? activityDayKey(new Date(record.createdAt)) === date
@@ -161,6 +166,10 @@ export default function TimePage() {
           <div className="flex w-full items-center justify-between">
             <p className="flex items-center gap-1.5 text-sm font-medium text-primary"><Apple className="h-4 w-4" />时间记录</p>
             <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-9 w-auto px-2 text-xs" aria-label="查看日期" />
+          </div>
+          <div className="grid w-full grid-cols-2 divide-x divide-line border-y border-line py-1.5 text-center" aria-label="本月早睡早起统计">
+            <p className="text-[11px] text-ink-soft">早睡 <span className="tabular font-semibold text-primary">{sleepStats.earlySleepDays}</span> 天</p>
+            <p className="text-[11px] text-ink-soft">早起 <span className="tabular font-semibold text-primary">{sleepStats.earlyWakeDays}</span> 天</p>
           </div>
           <div className="grid w-full grid-cols-4 gap-1.5 pb-0.5" aria-label="当天各类别时长">
             {TIME_SUMMARY_ORDER.filter((kindName) => kindName === "blank" || summaryMinutes[kindName] > 0).map((kindName) => {
