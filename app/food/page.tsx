@@ -25,6 +25,7 @@ import { FOOD_SUPPLEMENT_COLORS } from "@/lib/food-supplement-colors";
 
 const SUPPLEMENT_BUTTONS: { field: FoodSupplementField; label: string }[] = [
   { field: "vitamin", label: FOOD_SUPPLEMENT_MARKERS.vitamin },
+  { field: "vitaminD", label: FOOD_SUPPLEMENT_MARKERS.vitaminD },
   { field: "protein", label: FOOD_SUPPLEMENT_MARKERS.protein },
   { field: "xiaoyao", label: FOOD_SUPPLEMENT_MARKERS.xiaoyao },
   { field: "shenling", label: FOOD_SUPPLEMENT_MARKERS.shenling },
@@ -38,7 +39,7 @@ export default function FoodPage() {
   const [editing, setEditing] = useState<FoodRecord | undefined>();
   const [foodText, setFoodText] = useState("");
   const [foodSaving, setFoodSaving] = useState(false);
-  const [supplementCounts, setSupplementCounts] = useState<Record<FoodSupplementField, number>>({ vitamin: 0, protein: 0, xiaoyao: 0, shenling: 0 });
+  const [supplementCounts, setSupplementCounts] = useState<Record<FoodSupplementField, number>>({ vitamin: 0, vitaminD: 0, protein: 0, xiaoyao: 0, shenling: 0 });
   const [feedback, setFeedback] = useState("");
   const foodSavingRef = useRef(false);
   const summary = foodDaySummary(records);
@@ -121,7 +122,7 @@ export default function FoodPage() {
           : "随手记下什么时候吃了什么，不做评价"}
       />
 
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-5 gap-1">
         {SUPPLEMENT_BUTTONS.map(({ field, label }) => {
           const count = Math.min(supplementCounts[field], FOOD_SUPPLEMENT_MAX[field]);
           const max = FOOD_SUPPLEMENT_MAX[field];
@@ -135,7 +136,7 @@ export default function FoodPage() {
               disabled={complete}
               aria-label={`${label}，已记录 ${count}/${max} 次`}
               aria-pressed={complete}
-              className="relative flex h-9 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface px-1 text-xs text-ink-soft transition hover:bg-line/40 disabled:cursor-default disabled:opacity-100"
+              className="relative flex h-9 min-w-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface px-0.5 text-[10px] text-ink-soft transition hover:bg-line/40 disabled:cursor-default disabled:opacity-100 sm:text-xs"
               style={{ borderColor: count > 0 ? colors.border : undefined, backgroundColor: count > 0 ? colors.base : undefined, color: count > 0 ? colors.text : undefined }}
             >
               {max === 1 && complete && <span className="pointer-events-none absolute inset-0" style={{ backgroundColor: colors.fill }} />}

@@ -9,6 +9,7 @@ export const FOOD_DAY_MARKERS = {
 /** 饮食页顶部的补充记录。它们都直接落入 foodRecords 时间流，不另建数据表。 */
 export const FOOD_SUPPLEMENT_MARKERS = {
   vitamin: "维生素",
+  vitaminD: "维D",
   protein: "蛋白质",
   xiaoyao: "逍遥丸",
   shenling: "参苓白术",
@@ -17,6 +18,7 @@ export const FOOD_SUPPLEMENT_MARKERS = {
 export type FoodSupplementField = keyof typeof FOOD_SUPPLEMENT_MARKERS;
 export const FOOD_SUPPLEMENT_MAX: Record<FoodSupplementField, number> = {
   vitamin: 1,
+  vitaminD: 1,
   protein: 1,
   xiaoyao: 3,
   shenling: 3,
@@ -130,7 +132,7 @@ export async function toggleFoodDayMarker(date: string, field: keyof typeof FOOD
 
 export async function getFoodSupplementCounts(date: string): Promise<Record<FoodSupplementField, number>> {
   const records = await db.foodRecords.where("date").equals(date).toArray();
-  const counts: Record<FoodSupplementField, number> = { vitamin: 0, protein: 0, xiaoyao: 0, shenling: 0 };
+  const counts: Record<FoodSupplementField, number> = { vitamin: 0, vitaminD: 0, protein: 0, xiaoyao: 0, shenling: 0 };
   for (const record of records) {
     const field = foodSupplementFieldForContent(record.content);
     if (field) counts[field] += 1;
