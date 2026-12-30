@@ -69,6 +69,7 @@ export interface LiteratureItem {
 export interface ExperimentRecord {
   id?: number;
   date: string;
+  category?: "实验记录" | "注意事项" | "小tips"; // 旧记录默认按实验记录展示
   name?: string; // 旧版：实验名称；新版可留空
   type?: string; // 旧版：实验类型；新版可留空
   steps?: string;
